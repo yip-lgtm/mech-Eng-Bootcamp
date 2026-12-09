@@ -1,781 +1,322 @@
 # 🧪 Week 3 — Complete Test Procedure
 
-> **Goal**: Verify soft gripper works end-to-end with Arduino + 3R arm
-> **Time**: 2-3 hours for full test suite
-> **Tools needed**: Arduino IDE + Serial Monitor, hard-boiled egg, ruler, phone (for video)
+> **用途 / Purpose:** 執行軟體氣動夾爪、感測器、控制狀態機及 3R 機械臂的分階段驗收，並留下可重現紀錄。 / A staged acceptance procedure for the soft pneumatic gripper, sensors, controller state machine, and 3R arm.
+>
+> **預計時間 / Typical duration:** 2–3 hours, excluding repairs and cooldown. 任何未通過安全閘門的測試均不得繼續。 / Do not continue past a failed safety gate.
+>
+> **相關檔案 / Related files:** Firmware `hybrid_arm_gripper.ino`; build notes and pin assignment: project Week 3 documentation, including Section 15.4 where applicable; evidence directory: `builds/soft_gripper/photos/`.
 
----
+## Test limits and safety rules / 測試界限與安全規則
 
-## 🟢 Pre-Test Checklist
+本文件的測試只適用於受控的教學原型，不代表符合機械安全認證。先查明泵、管路、接頭、閥、致動器及感測器中最低的額定壓力；測試上限不得高於該值，也不得高於軟體／硬體既定限值。原始版本提及的 60 kPa、80 kPa、固定力閾值及「一秒洩壓」均不是已驗證的元件規格，因此本程序不把它們當作通用通過條件。若沒有可追溯的安全工作壓力或測試台防護，停止加壓測試。[1] [2]
 
-Print this page and check off each item before starting:
+隔離手臂的活動範圍，固定底座，使用眼部防護並讓操作者可立即切斷泵與電源。不得用手指堵住加壓管路或氣口；不得在壓力下拆管。測漏液只可用於已確認與材料相容的接頭外側，且須先洩壓再擦乾。軟體夾爪、Arduino 與一般按鈕不是人身安全防護裝置。ISO 13850 將急停視為補充性保護功能；復位不得自行啟動機器。[1] [2]
 
-### Hardware
-- [ ] Arduino Uno uploaded with `hybrid_arm_gripper.ino`
-- [ ] All wiring matches Section 15.4 pin assignment
-- [ ] 12V power supply connected to valves + pump
-- [ ] Common GND connected (Arduino GND ↔ 12V PSU GND)
-- [ ] USB cable connected (for serial + power)
-- [ ] E-stop button accessible
-- [ ] Gripper mounted on 3R arm end-effector
-- [ ] Pneumatic tubing connections tight (no kinks)
+在物件搬運測試前，先完成低壓、無負載的功能確認。使用硬煮蛋只作為易碎物件示範，先以泡棉球或等效替代物調校；全程在托盤上方低高度測試，禁止手放在夾爪或連桿之間。任何裂痕、異常升壓、漏氣、失控運動、感測器飽和或急停失效，都要立即停止、卸壓、斷電並標記 FAIL。
 
-### Software
-- [ ] Serial Monitor open at **9600 baud**
-- [ ] Status line shows "System ready. State: IDLE"
-- [ ] Both LEDs: green ON, red OFF
-- [ ] Initial sensor readings: P ≈ 0 kPa, F ≈ 0 N
-- [ ] Servo positions match IDLE (shoulder=90°, elbow=90°, wrist=90°)
+### 測試前紀錄 / Pre-test record
 
-### Safety
-- [ ] E-stop button tested (press → red LED, valves close)
-- [ ] Pressure sensor calibrated (0 kPa at atmospheric)
-- [ ] Force sensor shows 0 N when nothing touching
-- [ ] Workspace clear (no water, no flammable materials)
-- [ ] First aid kit nearby (sharp tools + hot glue)
+| 欄位 / Field | 記錄 / Record |
+|---|---|
+| 日期、操作者 / Date, operator | ____________________ |
+| 韌體版本或 Git commit / Firmware version or commit | ____________________ |
+| 夾爪、泵、閥、感測器識別 / Gripper, pump, valve, sensor IDs | ____________________ |
+| 壓力感測器量程與校正日期 / Pressure sensor range and calibration date | ____________________ |
+| 最低額定壓力及來源 / Lowest component pressure rating and source | ____________________ |
+| 設定測試上限 / Selected test ceiling | ____________________ kPa(g) |
+| 3R 手臂供電與工作範圍確認 / Arm supply and workspace checked | ☐ Yes 是 ☐ No 否 |
 
----
+**停止條件 / Stop conditions:** 額定壓力不明、急停不可用、管路或夾爪破損、地線未共接（若電路設計要求）、感測器讀值越界、手臂未固定，或任何人進入隔離範圍。不得以提高 `GRIP_TIMEOUT`、忽略告警或旁路急停來「修復」測試失敗。
 
-## 🧪 Test 1: Pneumatic Seal Test (5 min)
+## Test sequence / 測試順序
 
-**Goal**: Verify no leaks in the pneumatic system
+依序完成以下八項。每項都記錄原始讀值、單位、結果與韌體版本；FAIL 後先排除原因並重做該項及其下游受影響項目。四次升壓／降壓循環可用來觀察彈性體遲滯；Mak 等人於 2023 年的氣動軟致動器研究以穩態壓力—彎曲角量測、升降壓掃描及四個循環評估遲滯，說明只記錄單一壓力點不足以描述致動器行為。[3]
 
-### Procedure
-1. **Block the air outlet** (clamp the tubing near the gripper, or pinch with fingers)
-2. **Send GRIP command** in Serial Monitor: type `G` + Enter
-3. **Watch pressure rise** — should reach 60 kPa within 3-5 seconds
-4. **Wait 30 seconds**
-5. **Check pressure drop**
+### 1. 斷電檢查與低壓啟動 / Unpowered inspection and low-pressure start
 
-### Expected Results
-| Parameter | Expected | Pass | Fail |
-|-----------|----------|------|------|
-| Time to reach 60 kPa | 3-5 sec | ☐ | ☐ |
-| Pressure after 30 sec | 55-60 kPa (< 5% drop) | ☐ | ☐ |
-| Pressure after 60 sec | 50-60 kPa (< 17% drop) | ☐ | ☐ |
+1. 關閉泵與電源。依電路圖逐線核對 Arduino、閥、泵、壓力感測器、力感測器及伺服器接線；確認伺服電源不由 Arduino 5 V 腳承擔，除非設計明確允許。確認訊號地參考方式符合線路設計。
+2. 檢查管路沒有折扁、鬆脫或磨損，夾爪固定牢靠，手臂工作區清空。手動檢查急停裝置可觸及，按下後有機械保持／復位行為。
+3. 先只開 Arduino 與序列監控。依韌體設定使用正確 baud rate；原程序預設 9600 baud，若韌體已改值，以程式設定為準。記錄啟動訊息、待機狀態及感測器零點。
+4. 確認泵保持關閉、閥處於預期安全狀態、伺服器靜止。若上電即運動或輸出狀態不明，FAIL 並斷電。
 
-### If FAIL
-- Check tubing connections (push firmly, use zip ties)
-- Check gripper inlet seal (re-apply hot glue + heat shrink)
-- Check valve seats (replace if worn)
-- Use soapy water on connections — bubbles indicate leaks
+**通過條件：** wiring 與 Section 15.4／實際電路圖相符；無上電意外動作；壓力零點在感測器精度與校正允差內；力感測器零點穩定並記錄其波動範圍。不得僅用「約等於零」代替量測允差。
 
-### Test Log
-```
-Time to 60 kPa: ___ sec
-Pressure after 30s: ___ kPa
-Pressure after 60s: ___ kPa
-Result: ☐ PASS  ☐ FAIL
-```
+| 項目 | 結果與觀察 |
+|---|---|
+| 待機狀態／錯誤訊息 | ____________________ |
+| 壓力零點與波動 / kPa(g) | ____________________ |
+| 力感測器零點與波動 / N | ____________________ |
+| 通過 / Pass | ☐ PASS ☐ FAIL |
 
----
+### 2. 氣路密封與壓力保持 / Pneumatic leak and pressure-hold test
 
-## 🧪 Test 2: Gripper Bending Test (5 min)
+使用不會使系統死端超壓的測試配置：夾爪出口依設計封閉，並確認有獨立壓力限制或受控洩壓路徑。若沒有此保護，不得封堵出口。將壓力控制在已核准測試上限以下，逐步加壓，記錄達到每個設定點的時間。到達設定點後隔離供氣，記錄 0、30、60 秒的壓力及室溫。
 
-**Goal**: Verify fingers bend in correct direction
+不得使用手指捏管。可視設計使用相容的檢漏液檢查外部接頭；見泡、壓力持續下降或異音即 FAIL。壓力衰減同時受到容積、溫度、感測器解析度及閥漏影響，所以需在本套裝置定義基線與允差，而非把固定 kPa 數字當作所有原型的標準。
 
-### Procedure
-1. **Orient gripper horizontally** (fingers pointing up)
-2. **Hold gripper firmly** (so the arm doesn't move)
-3. **In Serial Monitor, type**: `+` + Enter 5 times (target pressure = +25 kPa)
-4. **Watch fingers bend**
-5. **Measure tip displacement** with ruler (or visually estimate)
+以表壓表示的衰減率可用：
 
-### Expected Results
-| Pressure | Expected bend | Pass |
-|----------|---------------|------|
-| 0 kPa | 0° (straight) | ☐ |
-| 20 kPa | ~30° bend | ☐ |
-| 40 kPa | ~60° bend | ☐ |
-| 60 kPa | ~90° bend | ☐ |
-| 80 kPa | ~120° bend (max) | ☐ |
+\[ r_{30} = \frac{P_0-P_{30}}{\max(|P_0|,P_{\min})}\times100\% \]
 
-### Symmetry Check
-- Both fingers should bend at **similar angle** (within 10°)
-- If asymmetric: check strain-limiting layer is on correct side
-- If one finger doesn't bend: check tubing for blockage
+其中 \(P_0\) 是隔離時壓力、\(P_{30}\) 是 30 秒後壓力，\(P_{\min}\) 是避免零除的有效量測下限。若使用接近零的測試壓力，應改用絕對壓降 \(\Delta P=P_0-P_t\)，並依系統量測解析度訂允差。
 
-### Test Log
-```
-Pressure: 0 kPa → Bend: ___° (each finger: L=___°, R=___°)
-Pressure: 20 kPa → Bend: ___° (L=___°, R=___°)
-Pressure: 40 kPa → Bend: ___° (L=___°, R=___°)
-Pressure: 60 kPa → Bend: ___° (L=___°, R=___°)
-Result: ☐ PASS  ☐ FAIL
-```
+| 讀值 | 結果 |
+|---|---|
+| 設定壓力／達壓時間 | ______ kPa(g) / ______ s |
+| 隔離時 P₀ | ______ kPa(g) |
+| 30 s 時 P₃₀ | ______ kPa(g) |
+| 60 s 時 P₆₀ | ______ kPa(g) |
+| 可見氣泡／異音 | ☐ No ☐ Yes，位置：________ |
+| 通過 / Pass | ☐ PASS ☐ FAIL |
 
----
+### 3. 彎曲、方向與遲滯 / Bending, direction, and hysteresis
 
-## 🧪 Test 3: Force Sensor Calibration (10 min)
+將夾爪固定在有角度標記的背景前，放置尺或量角器作為尺度；攝影機固定，避免視差。以韌體支援的命令逐級增加壓力，壓力級距不得超過測試上限。每一級待角度穩定後記錄左右指尖角度；再按相同級距降壓。至少做四組完整升降壓循環，並記錄中間讀數，不只記最大值。
 
-**Goal**: Calibrate force sensor to known weights
+角度定義為每根指頭相對於卸壓直線位置的平面夾角。若兩側有不同基準，分別記錄基準，不要以肉眼假設 0°。升、降壓對應角度差可用 \(h_\theta=|\theta_{up}-\theta_{down}|/\max(|\theta_{up}|,\theta_{min})\times100\%\) 計算；在小角度區，改報絕對角差，避免百分比失真。軟致動器的壓力—角度曲線會受材料、幾何、負載與遲滯影響；本程序以本機實測曲線作為基線，不假定通用「20 kPa=30°」關係。[3]
 
-### Procedure
-1. **Hang gripper vertically** (or place on table with finger pointing up)
-2. **Apply known weights** to one finger:
-   - 0g (nothing): should read ~0 N
-   - 50g (small object): should read ~0.5 N
-   - 100g (apple): should read ~1.0 N
-   - 200g (cup of water): should read ~2.0 N
-3. **Send GRIP command** (`G`) to grip each weight
-4. **Read force value** from Serial Monitor
+| 循環 | 壓力 kPa(g) | 升壓左／右角度 ° | 降壓左／右角度 ° | 可見不對稱／異常 |
+|---:|---:|---:|---:|---|
+| 1 | ______ | ______ / ______ | ______ / ______ | ______ |
+| 2 | ______ | ______ / ______ | ______ / ______ | ______ |
+| 3 | ______ | ______ / ______ | ______ / ______ | ______ |
+| 4 | ______ | ______ / ______ | ______ / ______ | ______ |
 
-### Calibration Table (Fill in your values)
-| Weight (g) | Expected Force (N) | Measured Force (N) | Error (%) |
-|------------|-------------------:|-------------------:|----------:|
-| 0 | 0.0 | ___ | ___ |
-| 50 | 0.5 | ___ | ___ |
-| 100 | 1.0 | ___ | ___ |
-| 200 | 2.0 | ___ | ___ |
-| 500 | 5.0 | ___ | ___ |
+**通過條件：** 彎曲方向符合設計；沒有鼓包、層間剝離、漏氣或永久變形；左右差異在專案預先核准的角度公差內；四次曲線沒有持續漂移超出量測重複性。若專案尚無角度公差，先記錄結果並標為「需工程判定」，不可自行宣稱通過。
 
-### If readings are off
-- **All zeros**: check wiring (VCC, GND, SIG)
-- **Always max**: voltage divider resistor wrong value
-- **Inverted**: swap A1 input wires
-- **Recalibrate** the formula in `readForceSensor()`:
-  ```cpp
-  float force = FORCE_CAL_A * pow(voltage, FORCE_CAL_B);
-  // Adjust A and B to match your FSR's datasheet
-  ```
+### 4. 力感測器校正 / Force-sensor calibration
 
-### Result
-☐ PASS (all values within ±15%)  ☐ FAIL (needs recalibration)
+力感測器需在實際安裝方向與接觸位置校正。用有校正資訊的砝碼或已知質量逐級施加負載，避免橫向力及偏載。記錄零點、上升序列及下降序列各至少三次。理想靜態力由 \(F=mg\) 得到；採用標準重力 \(g_n=9.80665\,m/s^2\) 時，50 g 對應 0.4903 N，100 g 對應 0.9807 N，200 g 對應 1.9613 N。換算質量必須以 kg 代入方程，並確認砝碼實際施力方向符合感測器軸向。
 
----
+絕對百分誤差：\(e=|F_m-F_r|/F_r\times100\%\)，其中 \(F_r\) 為參考力、\(F_m\) 為量測力。零負載不計百分比誤差，另報零點偏移。若使用 FSR，輸出與力的關係通常需按實際組裝校正；不得把單一電阻公式或原程式中的冪次係數當作通用材料常數。研究型軟致動器量測也以校正後的負載元件對已知質量作校準，再量測輸出力。[3]
 
-## 🧪 Test 4: Egg Test (CRITICAL — 10 min)
+| 質量 g | 參考力 N | 量測力 N | 絕對誤差 % |
+|---:|---:|---:|---:|
+| 0 | 0 | ______ | — |
+| 50 | 0.4903 | ______ | ______ |
+| 100 | 0.9807 | ______ | ______ |
+| 200 | 1.9613 | ______ | ______ |
+| 500 | 4.9033 | ______ | ______ |
 
-**Goal**: Verify gentle grasping on a real delicate object
+**通過條件：** 在專案定義的力工作範圍內，誤差、零點漂移及重複性符合需求；無飽和、反向或間歇跳值。允差未定義時先用測得誤差建立工程判定，不沿用原始文件的 ±15% 作為未證實規格。
 
-### Setup
-- 1 hard-boiled egg (room temperature)
-- Place on table, 100mm in front of gripper
-- Gripper at IDLE position
+### 5. 狀態機與命令 / State machine and commands
 
-### Procedure
-1. **Send APPROACH command** (`A`)
-2. **Watch state transitions in Serial Monitor**:
-   ```
-   State: IDLE -> APPROACH
-   State: APPROACH -> SOFT_CONTACT  (force > 0.5 N)
-   State: SOFT_CONTACT -> GRIP      (force > 2.0 N)
-   State: GRIP -> HOLD              (pressure stable)
-   ```
-3. **Wait for "GRIP CONFIRMED"** log (1-2 seconds)
-4. **Watch LIFT state** triggered automatically (stability gate)
-5. **Verify state**: 
-   ```
-   State: HOLD -> LIFT  ✓ GRIP CONFIRMED
-   ```
-6. **Manually lift object** (or wait for arm to lift)
-7. **Hold for 10 seconds** (verify no slip)
-8. **Send RELEASE command** (`R`)
-9. **Inspect egg** for cracks
-10. **Repeat 5 times** with same egg (or new one each time)
+先在低壓、無物件、手臂安全停放時測試命令。實際狀態名稱、轉換條件和命令字符以目前 `hybrid_arm_gripper.ino` 為準；若韌體與下列預期不同，記錄差異並先確認設計，不可硬套原稿中的 `A/G/R/Z` 或閾值。
 
-### Expected Results
+| 測試 | 操作 | 預期觀察 | 結果 |
+|---|---|---|---|
+| 待機 | 上電／安全復位 | IDLE；泵未啟動 | ☐ PASS ☐ FAIL |
+| 接近 | 發送韌體指定 approach 命令 | 進入 APPROACH，動作受限 | ☐ PASS ☐ FAIL |
+| 接觸 | 用受控、低力接觸物件／測試墊 | SOFT_CONTACT 僅在感測器條件成立後出現 | ☐ PASS ☐ FAIL |
+| 抓取與保持 | 發送抓取流程 | GRIP 後進 HOLD；壓力與力皆受限 | ☐ PASS ☐ FAIL |
+| 釋放 | 發送 release 命令 | RELEASE；確認壓力回到安全狀態後 IDLE | ☐ PASS ☐ FAIL |
+| 異常超時 | 在允許的測試條件中阻止預期轉換 | 告警並進入已定義安全狀態 | ☐ PASS ☐ FAIL |
 
-| Test Cycle | Egg Status | Grip Force | Pressure |
-|------------|-----------|-----------:|---------:|
-| 1 | ☐ intact ☐ cracked | ___ N | ___ kPa |
-| 2 | ☐ intact ☐ cracked | ___ N | ___ kPa |
-| 3 | ☐ intact ☐ cracked | ___ N | ___ kPa |
-| 4 | ☐ intact ☐ cracked | ___ N | ___ kPa |
-| 5 | ☐ intact ☐ cracked | ___ N | ___ kPa |
+記錄完整序列、轉換觸發條件及耗時。不得以手去碰運轉中的夾爪觸發接觸狀態。每一轉換至少重複三次；若轉換依賴力或壓力閾值，先以校正值確認比較基準與單位。
 
-### Pass Criteria
-✅ All 5 cycles: egg intact, no cracks
-✅ Grip force stays between 1.5-5 N (no over-grip)
-✅ Pressure stable at 55-65 kPa (target = 60)
+### 6. 抓取保持與滑移 / Grasp hold and slip response
 
-### If Egg Breaks
-- **Cycle 1-2 breaks**: pressure too high — lower `TARGET_PRESSURE` to 50 kPa
-- **Cycle 3+ breaks**: fingers losing elasticity — re-pour with fresh Ecoflex
-- **Cracks visible**: take photo, stop test, re-tune PID
+先用泡棉或無尖角、低質量測試物。選取已驗證不會損傷物件的夾持設定，將物件置於接盤上方低高度。連續記錄壓力與力至少 10 秒，觀察物件是否滑落、感測器是否漂移、是否有自動補壓。以固定外力或可重複的垂直位移模擬滑移，不以手直接拉扯夾持中的物件。
 
-### Test Log
-```
-Cycles passed: ___ / 5
-Average grip force: ___ N
-Average pressure: ___ kPa
-Egg condition after 5 cycles: ☐ Pristine  ☐ Cracked  ☐ Crushed
-Result: ☐ PASS  ☐ FAIL
+滑移偵測條件必須按韌體實作記錄，包括訊號方向、門檻、持續時間及補償上限。原稿所列「小於 0.5 N 持續 500 ms」與每次增加 10 kPa 僅可視為待驗證的舊設定，不是本程序的安全標準。任何自動補壓都不能超出已核准上限。記錄觸發時間、補壓幅度、恢復後力值及是否有連續振盪。
+
+| 測試物／質量 | 初始壓力 kPa(g) | 初始力 N | 偵測時間 s | 補壓 kPa | 10 s 後狀態 |
+|---|---:|---:|---:|---:|---|
+| __________ | ______ | ______ | ______ | ______ | ______ |
+
+**通過條件：** 設計要求的滑移情境能被偵測；補償保持在壓力上限內；抓持恢復且不反覆振盪；未觸發時不得自行加壓。無明確滑移規格時，報告實際反應曲線而不虛構通過門檻。
+
+### 7. 急停及復位 / Emergency stop and reset
+
+先在低能量、無物件情境驗證急停輸入與輸出。確認急停按下後優先於一般命令，使危險動作按設計方式停止；記錄泵、閥、伺服器與壓力的實際狀態。急停復位必須是刻意的人為動作，復位本身不得使機器重新啟動。ISO 13850:2015 將急停定義為由單一人為動作啟動的功能，並要求其保持至手動復位、復位不啟動機器，且不能取代其他防護措施。[1]
+
+不要預設「所有閥關閉」或「壓力一秒內歸零」就是安全狀態。對氣動系統，關閥可能困住壓力；需依風險評估決定停泵、隔離或受控洩壓的安全輸出。不得在未確認夾爪與手臂不會因洩壓而造成落物／夾傷前測試自動洩壓。
+
+| 驗證點 | 實測與結果 |
+|---|---|
+| 按下急停至動作停止時間 | ______ ms |
+| 泵／閥／伺服器輸出實際狀態 | ____________________ |
+| 急停保持期間一般命令是否被拒絕 | ☐ Yes ☐ No |
+| 釋放／復位後是否保持停止，需另發啟動命令 | ☐ Yes ☐ No |
+| 壓力安全處置及最終壓力 | ____________________ kPa(g) |
+| 通過 / Pass | ☐ PASS ☐ FAIL |
+
+任一急停測試失敗，立即停止所有機械臂整合及物件抓取測試。急停僅是補充保護；仍須以防護、隔離、低能量測試及安全工作程序處理風險。[1] [2]
+
+### 8. 3R 手臂整合與易碎物件示範 / 3R arm integration and fragile-object demonstration
+
+ISO 9283:1998 列出工業機器人姿勢準確度、重複性及路徑等測試方法，也指出比較結果需在測試立方體、負載、速度、路徑、循環及環境等條件一致時才可比較。[4] 本教學 3R 臂的簡化循環不是 ISO 9283 認證測試；本項只確認整合功能及本機重複性。
+
+1. 在夾爪未加壓時，確認底座固定、連桿無干涉、工作區有實體隔離。以低速、無負載逐一測試各軸；先核對實際 IDLE 與安全姿勢，不採信原稿中的固定伺服角度作為通用位置。
+2. 用泡棉測試物執行 approach—grip—hold—lift—release。低高度慢速運行，記錄每個狀態的關節角、壓力與力。設定軟體行程界限，確認鬆脫或失電時物件落在接盤內。
+3. 無故障後，進行至少三次相同條件循環，記錄起始姿勢、負載、速度及終點偏差。若手臂定位只靠伺服器命令角度而無外部位置量測，結果只能描述命令重複性，不能聲稱末端位置準確度。
+4. 易碎物件測試僅在前面全部通過後執行。使用室溫硬煮蛋並置於接盤上，從最低可行高度開始；每次一個循環，檢查蛋殼與夾爪。出現裂紋即停止，記錄發生時的壓力、力及姿勢，不以提高壓力或重複碰撞尋找極限。
+
+| 循環 | 物件 | 起始／終點姿勢 | 最大壓力 kPa(g) | 最大力 N | 滑移／損傷 |
+|---:|---|---|---:|---:|---|
+| 1 | ______ | ______ | ______ | ______ | ______ |
+| 2 | ______ | ______ | ______ | ______ | ______ |
+| 3 | ______ | ______ | ______ | ______ | ______ |
+
+**通過條件：** 軌跡無碰撞或抖動，夾爪保持物件至受控釋放，手臂回到確認過的安全姿勢；在事先核准的測試條件下完成三次循環。易碎物件保持完整是該示範的結果，不是夾持力校正的替代品。
+
+## 計算與資料檢查 / Calculation and data checks
+
+以下 Python 3 程式可直接執行，計算參考重力、校正誤差、壓力衰減及遲滯；輸入值是示例資料，不是本夾爪的驗收限值。
+
+```python
+from math import isclose
+
+G = 9.80665  # standard gravity, m/s^2
+
+def force_from_mass_g(mass_g):
+    return (mass_g / 1000.0) * G
+
+def percent_error(reference_n, measured_n):
+    if reference_n <= 0:
+        raise ValueError("reference force must be positive")
+    return abs(measured_n - reference_n) / reference_n * 100.0
+
+def pressure_drop_percent(p0_kpa, pt_kpa):
+    if p0_kpa <= 0:
+        raise ValueError("use absolute pressure drop near zero gauge pressure")
+    return (p0_kpa - pt_kpa) / p0_kpa * 100.0
+
+def hysteresis_percent(angle_up_deg, angle_down_deg):
+    scale = max(abs(angle_up_deg), abs(angle_down_deg))
+    if scale == 0:
+        return 0.0
+    return abs(angle_up_deg - angle_down_deg) / scale * 100.0
+
+assert isclose(force_from_mass_g(100), 0.980665, rel_tol=1e-9)
+assert isclose(percent_error(1.0, 1.1), 10.0)
+assert isclose(pressure_drop_percent(60.0, 57.0), 5.0)
+assert isclose(hysteresis_percent(30.0, 27.0), 10.0)
+print("100 g reference force: {:.4f} N".format(force_from_mass_g(100)))
+print("Calibration error: {:.1f}%".format(percent_error(1.0, 1.1)))
+print("30 s pressure drop: {:.1f}%".format(pressure_drop_percent(60.0, 57.0)))
+print("Angle hysteresis: {:.1f}%".format(hysteresis_percent(30.0, 27.0)))
 ```
 
----
+## 故障處置 / Troubleshooting
 
-## 🧪 Test 5: Slip Detection Test (5 min)
+| 症狀 | 安全處置與檢查 |
+|---|---|
+| 壓力無法建立或下降過快 | 停泵並受控卸壓；核對管路、接頭、閥方向、泵供電及感測器量程；低壓重做密封測試。 |
+| 力值為零、飽和或反向 | 停止接觸測試；查核供電、地線、分壓器／放大器及 ADC 量程，再用已知負載校正。不可帶著異常讀值抓物。 |
+| 彎曲方向錯誤或左右差異增大 | 解除壓力後檢查約束層、腔體阻塞、材料損傷及裝配方向；重做完整升降壓曲線。 |
+| 狀態機卡住／反覆切換 | 停止動作並記錄序列輸出；核對閾值單位、感測器雜訊、超時與狀態轉換條件。不得直接放寬安全閾值。 |
+| 伺服抖動或手臂失控 | 急停、切斷運動電源；檢查供電能力、共地方式、負載及機械干涉。確認安全前不重新抓取。 |
+| 急停不能阻止動作或復位自動啟動 | 隔離整套設備並標示禁止操作；修正安全控制電路與邏輯後，由負責人重新驗證。 |
 
-**Goal**: Verify the gripper detects and corrects slip
+## 結果總表與簽核 / Results and sign-off
 
-### Procedure
-1. **Grip an egg** (or similar object) successfully
-2. **Hold for 5 seconds** (let it settle)
-3. **Slowly pull the egg down** (simulate weight increase)
-4. **Watch Serial Monitor** for slip detection
-5. **Verify re-grip behavior**:
-   ```
-   "Slip detected! Re-gripping..."
-   ```
+| 編號 | 測試 | 結果 | 失敗／偏差紀錄 |
+|---:|---|---|---|
+| 1 | 斷電檢查與低壓啟動 | ☐ PASS ☐ FAIL | ____________________ |
+| 2 | 氣路密封與壓力保持 | ☐ PASS ☐ FAIL | ____________________ |
+| 3 | 彎曲、方向與遲滯 | ☐ PASS ☐ FAIL | ____________________ |
+| 4 | 力感測器校正 | ☐ PASS ☐ FAIL | ____________________ |
+| 5 | 狀態機與命令 | ☐ PASS ☐ FAIL | ____________________ |
+| 6 | 抓取保持與滑移 | ☐ PASS ☐ FAIL | ____________________ |
+| 7 | 急停及復位 | ☐ PASS ☐ FAIL | ____________________ |
+| 8 | 3R 整合與物件示範 | ☐ PASS ☐ FAIL | ____________________ |
 
-### Expected Behavior
-- Force < 0.5 N for > 500ms → log "Slip detected"
-- Target pressure increases by +10 kPa (auto re-grip)
-- Force recovers to > 1.5 N
-- No state change to GRIP (should stay in HOLD with auto re-grip)
+**總結 / Disposition:** ☐ 全部通過，可進入 Week 4 / All pass, proceed to Week 4 ☐ 有失敗，保持停用並修正 / Failed, keep disabled pending correction ☐ 工程判定待決 / Engineering disposition required
 
-### Test Log
-```
-Slip detected? ☐ YES  ☐ NO
-Re-grip successful? ☐ YES  ☐ NO
-Time to recover: ___ sec
-Final force: ___ N
-Result: ☐ PASS  ☐ FAIL
-```
+偏差／維修單號：____________________　操作者簽名：____________________　覆核者：____________________　日期：____________________
 
----
+所有照片與影片存入 `builds/soft_gripper/photos/`，檔名包含日期、測試編號及循環。保存序列監控紀錄、韌體版本、實際壓力／力曲線、校正砝碼資料與失敗事件。不得只保留剪輯過的成功影片。
 
-## 🧪 Test 6: State Machine Full Cycle (10 min)
+## 測試流程圖 / Test workflow diagrams
 
-**Goal**: Verify all 7 states work in sequence
-
-### Procedure
-1. **Start at IDLE** (after power-on or `Z` command)
-2. **Run through each state**:
-   - Send `A` → APPROACH (no contact, just move)
-   - Wait 3 sec → manually touch gripper to verify SOFT_CONTACT
-   - Continue → GRIP (pressure ramps up)
-   - Wait → HOLD (grip confirmed)
-   - Wait → LIFT (arm moves up, [CMD] LIFT_START)
-   - Send `R` → RELEASE (pressure drops)
-   - Auto-return to IDLE
-3. **Verify state transitions** match expected sequence
-4. **Time the full cycle** (should be 8-15 seconds)
-
-### Expected Sequence
-```
-IDLE 
-  ↓ 'A' (auto)
-APPROACH
-  ↓ force > 0.5N (auto)
-SOFT_CONTACT
-  ↓ force > 2.0N (auto)
-GRIP
-  ↓ pressure stable (auto)
-HOLD
-  ↓ force stable 800ms (auto)
-LIFT
-  ↓ 'R' (manual)
-RELEASE
-  ↓ pressure < 5 kPa (auto)
-IDLE
-```
-
-### Test Log
-```
-Full cycle time: ___ sec
-State transitions correct? ☐ YES  ☐ NO
-Any errors logged? ☐ YES  ☐ NO
-Result: ☐ PASS  ☐ FAIL
-```
-
----
-
-## 🧪 Test 7: Emergency Stop Test (CRITICAL — 2 min)
-
-**Goal**: Verify E-stop cuts power immediately
-
-### Procedure
-1. **Press E-stop button** WHILE in GRIP or HOLD state
-2. **Watch immediate response**:
-   - Red LED ON
-   - All valves close
-   - Pump stops
-   - Serial: "!!! EMERGENCY STOP — Waiting for reset !!!"
-3. **Verify pressure drops to 0 within 1 second**
-4. **Release E-stop button**
-5. **Send `Z` (reset)** + Enter in Serial Monitor
-6. **Verify system returns to IDLE**
-
-### Pass Criteria
-✅ Pressure drops to 0 in < 1 second
-✅ Red LED turns on
-✅ Serial logs E-stop message
-✅ Reset works (return to IDLE)
-
-### Test Log
-```
-E-stop response time: ___ ms
-Pressure dropped to 0? ☐ YES  ☐ NO
-Reset successful? ☐ YES  ☐ NO
-Result: ☐ PASS  ☐ FAIL
-```
-
----
-
-## 🧪 Test 8: 3R Arm Integration Test (15 min)
-
-**Goal**: Verify soft gripper works with the 3R arm
-
-### Procedure
-1. **Mount gripper** to 3R arm end-effector (modular mount)
-2. **Connect all wiring** (servo signals from arm to Arduino)
-3. **Position egg** 150mm in front of base, 50mm above table
-4. **Send `A` (APPROACH)**
-5. **Watch arm move + gripper open** (serial logs)
-6. **Allow auto state transitions** (force-based)
-7. **Verify LIFT state moves arm up**:
-   - Shoulder should rotate from 60° to 30°
-   - Elbow should rotate from 90° to 50°
-   - Wrist stays at 90°
-8. **Send `R` (RELEASE)**
-9. **Watch arm return to home**:
-   - Shoulder back to 60°
-   - Elbow back to 90°
-10. **Inspect egg** after each cycle
-
-### Expected Servo Movements
-| State | Shoulder | Elbow | Wrist |
-|-------|---------:|------:|------:|
-| APPROACH | 60° | 90° | 90° |
-| GRIP | 40° | 65° | 80° |
-| HOLD | 40° | 65° | 80° |
-| LIFT | 30° | 50° | 90° |
-| RELEASE | 70° | 100° | 100° |
-
-### Pass Criteria
-✅ Arm moves smoothly between states (no jitter)
-✅ Gripper maintains hold during LIFT
-✅ Egg survives 3 full cycles
-✅ Servos return to IDLE position after RELEASE
-
-### Test Log
-```
-Full integration cycles: ___ / 3
-Egg intact after 3 cycles: ☐ YES  ☐ NO
-Arm movement smooth: ☐ YES  ☐ NO
-Result: ☐ PASS  ☐ FAIL
-```
-
----
-
-## 📊 Test Results Summary
-
-| Test | Description | Result | Notes |
-|------|-------------|:------:|-------|
-| 1 | Pneumatic Seal | ☐ | |
-| 2 | Gripper Bending | ☐ | |
-| 3 | Force Calibration | ☐ | |
-| 4 | Egg Test (5 cycles) | ☐ | |
-| 5 | Slip Detection | ☐ | |
-| 6 | State Machine Cycle | ☐ | |
-| 7 | Emergency Stop | ☐ | |
-| 8 | 3R Arm Integration | ☐ | |
-
-### Final Result
-☐ **ALL PASS** — Week 3 complete! Move to Week 4
-☐ **SOME FAIL** — Debug using troubleshooting guide
-☐ **MAJOR FAIL** — Re-check wiring, recalibrate sensors, re-pour silicone
-
----
-
-## 🐛 Debugging Quick Reference
-
-### If state machine stuck in GRIP:
-- Check pressure sensor wiring
-- Verify target pressure is reachable
-- Check pump capacity (might be too small)
-- Increase `GRIP_TIMEOUT`
-
-### If force readings always 0:
-- Check FSR402 wiring (VCC, GND, SIG)
-- Verify voltage divider resistor (10 kΩ)
-- Test with multimeter (should vary when pressed)
-- Recalibrate `readForceSensor()`
-
-### If servos jitter:
-- Add 100µF capacitor across servo power
-- Use separate power supply for servos (not from Arduino 5V)
-- Check ground connections
-
-### If E-stop doesn't work:
-- Check button wiring (might be NO instead of NC)
-- Verify INPUT_PULLUP is enabled
-- Test button with multimeter
-
-### If pressure never reaches target:
-- Check pump direction
-- Verify valve is normally closed (NC)
-- Check for leaks (use Test 1)
-- Increase pump duty cycle (PWM)
-
----
-
-## 📸 Documentation Checklist
-
-Take photos/videos for portfolio:
-- [ ] Gripper bending at different pressures (5 photos)
-- [ ] Egg test (3 cycles, video)
-- [ ] 3R arm full cycle (video)
-- [ ] E-stop demo (video)
-- [ ] Serial monitor output (screenshot)
-- [ ] Wiring closeup (photo)
-- [ ] Mold design (Fusion 360 screenshot or STL viewer)
-
-Save all in `builds/soft_gripper/photos/`
-
----
-
-**Week 3 complete when ALL 8 tests pass!** 🦑💪
-
-— KANG YIP SZE, 13 June 2026
-
----
-
-
-
-## 📊 Diagrams
-
-### Diagram 1: Course Concept Map
-```mermaid
-mindmap
-  root((Course))
-    Core
-      Concepts
-    Methods
-      Analytical
-      Numerical
-    Applications
-      Design
-      Analysis
-    Standards
-      SI units
-    Modern
-      ML
-      Open Science
-```
-
-### Diagram 2: Method Selection
+### 1. 安全閘門 / Safety gate
 ```mermaid
 flowchart TD
-    A[Problem] --> B{Complexity}
-    B -->|Low| C[Analytical]
-    B -->|Medium| D[Semi-analytical]
-    B -->|High| E[Numerical FEA]
-    C --> F[Verify: Newton 1687]
-    D --> F
-    E --> F
+    A[開始 / Start] --> B{額定壓力與風險控制已確認?}
+    B -->|否 / No| X[停止並隔離設備 / Stop and isolate]
+    B -->|是 / Yes| C{急停可用且工作區隔離?}
+    C -->|否 / No| X
+    C -->|是 / Yes| D[斷電檢查與低壓啟動 / Inspect and power up]
+    D --> E{無異常動作或讀值?}
+    E -->|否 / No| X
+    E -->|是 / Yes| F[進入測試序列 / Enter test sequence]
 ```
 
-### Diagram 3: Process Flow
+### 2. 測試狀態轉移 / Test state transitions
 ```mermaid
-graph LR
-    A[Requirements] --> B[Loads]
-    B --> C[Analysis]
-    C --> D[Design]
-    D --> E[Check: standards]
-    E -->|Fail| B
-    E -->|Pass| F[Document]
+stateDiagram-v2
+    [*] --> Isolated
+    Isolated --> Idle: wiring and checks pass
+    Idle --> Approach: approved command
+    Approach --> SoftContact: validated contact signal
+    SoftContact --> Grip: force condition met
+    Grip --> Hold: pressure and force stable
+    Hold --> Release: release command
+    Release --> Idle: safe pressure confirmed
+    Approach --> Fault: timeout or sensor fault
+    SoftContact --> Fault: limit exceeded
+    Grip --> Fault: pressure limit or slip fault
+    Hold --> Fault: slip or instability
+    Fault --> Isolated: stop, depressurize, investigate
 ```
 
-### Diagram 4: Quality Loop
+### 3. 感測與控制回路 / Sensing and control loop
 ```mermaid
-graph TD
-    A[Uncertainty] --> B[Risk level]
-    B -->|Low| C[Deterministic]
-    B -->|Medium| D[Semi-probabilistic]
-    B -->|High| E[Full probabilistic]
-    C --> F[Pass]
-    D --> F
-    E --> F
+sequenceDiagram
+    participant Op as Operator
+    participant MCU as Arduino controller
+    participant P as Pressure sensor
+    participant F as Force sensor
+    participant V as Pump and valves
+    Op->>MCU: approved command
+    MCU->>P: read pressure
+    MCU->>F: read contact force
+    P-->>MCU: calibrated kPa(g)
+    F-->>MCU: calibrated N
+    MCU->>MCU: check limits and state conditions
+    alt within limits
+        MCU->>V: bounded output command
+        V-->>P: pneumatic response
+    else fault or limit exceeded
+        MCU->>V: defined safe output
+        MCU-->>Op: fault indication
+    end
 ```
 
-### Diagram 5: Modern Tools
+### 4. 升降壓特性量測 / Pressure-sweep characterization
 ```mermaid
-graph TD
-    A[Tools] --> B[LaTeX/MathJax]
-    A --> C[Python: NumPy/SciPy]
-    A --> D[Git/GitHub]
-    A --> E[arXiv]
-    A --> F[Standards]
+flowchart LR
+    A[Zero and record baseline] --> B[Increase pressure one step]
+    B --> C[Wait for steady angle]
+    C --> D[Record pressure, angle, force]
+    D --> E{At approved ceiling?}
+    E -->|No| B
+    E -->|Yes| F[Decrease pressure in same steps]
+    F --> G[Record steady readings]
+    G --> H{Four cycles complete?}
+    H -->|No| B
+    H -->|Yes| I[Compare repeatability and hysteresis]
 ```
 
-
-
-## Key References (袁騰飛式 Research-Based)
-
-| Citation | Year | Contribution |
-|---|---|---|
-| Newton (1687) | 1687 | Foundational contribution |
-| Einstein (1905) | 1905 | Foundational contribution |
-| Bohr (1913) | 1913 | Foundational contribution |
-| Schrödinger (1926) | 1926 | Foundational contribution |
-| Dirac (1928) | 1928 | Foundational contribution |
-| Feynman (1948) | 1948 | Foundational contribution |
-
-| Griffiths | 2018 | Standard textbook |
-| Sakurai | 2017 | Advanced treatment |
-| Ashcroft & Mermin | 1976 | Reference work |
-| Peskin & Schroeder | 1995 | QFT standard |
-| Zee | 2010 | QFT modern |
-
-*Per HKUST Catalog 2025-26; MIT OCW; arXiv.*
-
-
-
-## 中文總結 (Bilingual Summary)
-
-呢個 course 涵蓋咗以下核心概念：
-
-1. **基礎理論** — 由 Newton 1687 嘅 classical mechanics 開始，建立物理學嘅 foundation
-2. **核心方程式** — 全部 S.I. units 表達，跟 HKUST Catalog 2025-26 標準
-3. **實驗方法** — 從 Galileo 嘅 idealization 到 modern particle accelerators
-4. **應用領域** — 從 cosmology 到 condensed matter，到 quantum computing
-5. **前沿研究** — topological materials, gravitational waves, dark matter
-
-呢個 self-study 嘅重點係：唔好死背 equation，要理解每個 equation 背後嘅 physical intuition 同 experimental evidence。
-
-**Key insight:** 識 derive 個 equation 嘅人永遠贏過識背個 equation 嘅人。
-
-**English summary:** This course covers the 5 mental models that distinguish a deep understanding from surface knowledge. The key is not memorization but derivation — every equation should be derivable from first principles. We use S.I. units throughout, with primary sources from HKUST Catalog 2025-26, MIT OCW, and arXiv preprints.
-
-### Career Pathways
-
-- 學術：PhD → postdoc → faculty
-- 工業：tech companies (Google, IBM, Microsoft)
-- 政府：national labs (Argonne, Fermilab)
-- 教育：high school, university
-- 創業：deep tech, quantum computing
-
-**Engineering implication:** 物理學嘅 training 提供 rigorous problem-solving skills，applicable 喺任何 STEM 領域。
-
-
-
-## Extended Notes (袁騰飛式)
-
-### Historical Context
-
-呢個 course 嘅 conceptual framework 由 17 世紀開始建立。Newton 1687 喺 *Principia Mathematica* 奠定 classical mechanics 嘅 foundation，奠定咗後 300 年 physics 嘅 trajectory。Maxwell 1865 unify 電同磁，預言 EM waves 存在，速度 $c$ 同 light speed 相同。Einstein 1905 嘅 special relativity 同 photoelectric effect 推翻 classical worldview。Schrödinger 1926 嘅 wave equation 開創 quantum mechanics。
-
-### Modern Applications
-
-- **Quantum computing**: 利用 superposition 同 entanglement 做 parallel computation
-- **Gravitational wave detection**: LIGO 2015 first detection (GW150914)
-- **Particle physics**: Higgs boson 2012 discovery (ATLAS + CMS @ LHC)
-- **Cosmology**: dark matter 佔宇宙 27%, dark energy 68%
-- **Condensed matter**: topological materials, high-Tc superconductors
-
-### Experimental Methods
-
-- **Accelerator**: LHC (CERN) - 27 km ring, 13 TeV center-of-mass
-- **Detector**: ATLAS, CMS - 100M electronic channels
-- **Telescope**: JWST, Event Horizon Telescope
-- **Microscope**: STM, AFM - atomic resolution
-- **Interferometer**: LIGO - 10⁻²¹ strain sensitivity
-
-### Computational Tools
-
-- Python: NumPy, SciPy, SymPy, Matplotlib
-- Wolfram Mathematica
-- LaTeX: scientific typesetting
-- Git/GitHub: version control
-- Jupyter: interactive notebooks
-
-### Self-Study Path
-
-1. Read textbook chapter (Griffiths 2018, Sakurai 2017)
-2. Watch MIT OCW lectures (8.04, 8.05, 8.06)
-3. Solve problem sets (MIT OCW archive)
-4. Implement numerical solutions in Python
-5. Compare with analytical results
-6. Write up solutions in LaTeX
-
-**Goal:** 識 derive 唔識 memorize，識 understand 唔識 recall。
-
-
-
-## 深度解析 (Detailed Analysis 中文)
-
-呢個 section 提供更深入嘅中文 explanation，幫助理解 core concepts。
-
-### 概念拆解
-
-**核心心智模型嘅本質**：
-- 每一個心智模型都係一個 high-level framework
-- 用嚟 organize lower-level facts 同 observations
-- 識 derive 個 model 嘅人永遠強過識背個 model 嘅人
-
-**根本分歧嘅意義**：
-- 唔係邊個啱邊個錯嘅問題
-- 係點樣從唔同角度理解同一現象
-- 真正 expert 識欣賞唔同 paradigm 嘅 strengths 同 limitations
-
-**深度問題嘅目的**：
-- 唔係考你識唔識答案
-- 係考你識唔識 derive 個答案
-- 識 derive = 真正理解，識背 = 表面理解
-
-### 學習方法論
-
-1. **由 primary source 開始** — 唔好睇二手 summary
-2. **主動 derive** — 唔好睇 solution 先
-3. **比較 multiple approaches** — 唔好只識一種方法
-4. **應用到新 case** — 唔好只識原 case
-5. **教別人** — 教人嘅過程就係最深入嘅學習
-
-### 中英對照嘅重要性
-
-香港嘅 dual-language environment 提供獨特嘅 cognitive advantage：
-- 兩種語言 activate 兩套 cognitive networks
-- 中英對照加深 semantic understanding
-- 用母語思考，foreign language 表達 — 兩個 capability 都重要
-
-**Key insight:** 真正 expert 唔係一個 language 嘅奴隸，係 thought 嘅主人。
-
-
-
-## Equation Reference (S.I. units)
-
-$$F = ma \quad (\text{Newton 2nd law, Newton 1687})$$
-
-$$W = Fd = \Delta KE \quad (\text{work-energy theorem})$$
-
-$$p = mv \quad (\text{momentum, Newton 1687})$$
-
-$$KE = \frac{1}{2}mv^2 \quad (\text{kinetic energy})$$
-
-$$PE = mgh \quad (\text{gravitational PE})$$
-
-$$F = -kx \quad (\text{Hooke's law, Hooke 1678})$$
-
-$$\omega = 2\pi f = \sqrt{k/m} \quad (\text{angular frequency})$$
-
-$$T = 2\pi\sqrt{m/k} \quad (\text{period of SHM})$$
-
-$$\Delta S \geq 0 \quad (\text{2nd law, Clausius 1865})$$
-
-$$\Delta U = Q - W \quad (\text{1st law, Joule 1840})$$
-
-$$PV = nRT \quad (\text{ideal gas, Clapeyron 1834})$$
-
-$$\nabla \cdot \mathbf{E} = \rho/\epsilon_0 \quad (\text{Gauss, Maxwell 1865})$$
-
-$$\nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0\epsilon_0 \frac{\partial \mathbf{E}}{\partial t} \quad (\text{Ampère-Maxwell})$$
-
-$$c = 1/\sqrt{\mu_0\epsilon_0} = 2.998 \times 10^8\,\text{m/s}$$
-
-$$E = h\nu = hc/\lambda \quad (\text{photon energy, Planck 1901})$$
-
-$$\lambda = h/p \quad (\text{de Broglie 1924})$$
-
-$$i\hbar\frac{\partial}{\partial t}|\psi\rangle = \hat{H}|\psi\rangle \quad (\text{Schrödinger 1926})$$
-
-$$\Delta x \Delta p \geq \hbar/2 \quad (\text{Heisenberg 1927})$$
-
-$$E = mc^2 \quad (\text{Einstein 1905})$$
-
-$$E^2 = (pc)^2 + (mc^2)^2 \quad (\text{relativistic energy-momentum})$$
-
-$$ds^2 = -c^2 dt^2 + dx^2 + dy^2 + dz^2 \quad (\text{Minkowski, Einstein 1905})$$
-
-$$R_{\mu\nu} - \frac{1}{2}Rg_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu} \quad (\text{Einstein 1915})$$
-
-*Per Newton 1687, Maxwell 1865, Planck 1901, Einstein 1905/1915, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Dirac 1928.*
-
-
-
-## Self-Test Solutions (Bilingual)
-
-1. **Derive Newton's 2nd law from conservation of momentum**
-   $F = \frac{dp}{dt} = \frac{d(mv)}{dt} = m\frac{dv}{dt} = ma$ (Newton 1687)
-   
-2. **Calculate kinetic energy of 1 kg object at 10 m/s**
-   $KE = \frac{1}{2}(1)(10)^2 = 50\,\text{J}$ — verify with $W = Fd$
-   
-3. **Find period of 1 m pendulum on Earth**
-   $T = 2\pi\sqrt{L/g} = 2\pi\sqrt{1/9.81} = 2.006\,\text{s}$
-   
-4. **Compute photon energy of 500 nm green light**
-   $E = hc/\lambda = (6.626\times10^{-34})(2.998\times10^8)/(500\times10^{-9}) = 3.97\times10^{-19}\,\text{J} \approx 2.48\,\text{eV}$
-   
-5. **Find de Broglie wavelength of electron at 100 eV**
-   $p = \sqrt{2mKE} = \sqrt{2(9.11\times10^{-31})(100)(1.6\times10^{-19})} = 5.4\times10^{-24}\,\text{kg·m/s}$
-   $\lambda = h/p = 1.23\times10^{-10}\,\text{m} = 0.123\,\text{nm}$ — X-ray regime
-   
-6. **Compute time dilation for 0.5c spacecraft**
-   $\gamma = 1/\sqrt{1-0.25} = 1.155$ — 1 year on ship = 1.155 years on Earth
-   
-7. **Find Schwarzschild radius of Sun (M=2×10³⁰ kg)**
-   $r_s = 2GM/c^2 = 2(6.67\times10^{-11})(2\times10^{30})/(2.998\times10^8)^2 = 2.95\,\text{km}$
-   
-8. **Calculate ground state energy of H atom (Bohr model)**
-   $E_1 = -13.6\,\text{eV}$ (Bohr 1913) — matches Rydberg formula
-   
-9. **Find de Broglie wavelength of baseball (m=0.145 kg, v=40 m/s)**
-   $\lambda = h/(mv) = 6.626\times10^{-34}/(0.145 \times 40) = 1.14\times10^{-34}\,\text{m}$
-   — far too small to detect, classical regime
-   
-10. **Compute wavefunction normalization for 1D infinite square well**
-    $\int_0^L |\psi_n(x)|^2 dx = 1$ requires $\psi_n = \sqrt{2/L}\sin(n\pi x/L)$
-
-*Per Newton 1687, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Einstein 1905/1915.*
-
-
-
-## Additional Practice Problems
-
-### Set 1: Classical Mechanics
-
-1. A 2 kg object moves at 5 m/s. Find its kinetic energy and momentum.
-   - $KE = \frac{1}{2}(2)(25) = 25\,\text{J}$
-   - $p = 2 \times 5 = 10\,\text{kg·m/s}$
-
-2. A spring with k=200 N/m is compressed 0.1 m. Find stored energy.
-   - $U = \frac{1}{2}(200)(0.1)^2 = 1\,\text{J}$
-
-3. A pendulum of length 0.5 m oscillates. Find its period.
-   - $T = 2\pi\sqrt{0.5/9.81} = 1.42\,\text{s}$
-
-4. A 1000 kg car at 20 m/s brakes to 0 in 5 s. Find braking force.
-   - $a = \Delta v/t = 20/5 = 4\,\text{m/s}^2$
-   - $F = ma = 1000 \times 4 = 4000\,\text{N}$
-
-5. A satellite orbits at 10000 km from Earth's center. Find orbital speed.
-   - $v = \sqrt{GM/r} = \sqrt{(6.67\times10^{-11})(5.97\times10^{24})/(10^7)} = 6.3\,\text{km/s}$
-
-### Set 2: Electromagnetism
-
-6. Find the electric field at 0.1 m from a 1 μC charge.
-   - $E = kQ/r^2 = (8.99\times10^9)(10^{-6})/(0.01) = 8.99\times10^5\,\text{N/C}$
-
-7. Find the magnetic field at 0.05 m from a 1 A wire.
-   - $B = \mu_0 I/(2\pi r) = (4\pi\times10^{-7})(1)/(2\pi \times 0.05) = 4\times10^{-6}\,\text{T}$
-
-8. Find the force between two 1 C charges separated by 1 m.
-   - $F = kQ^2/r^2 = 8.99\times10^9\,\text{N}$
-
-9. Find the resistance of a 1 mm² copper wire 100 m long.
-   - $R = \rho L/A = (1.68\times10^{-8})(100)/(10^{-6}) = 1.68\,\Omega$
-
-10. Find the energy stored in a 100 μF capacitor charged to 12 V.
-    - $U = \frac{1}{2}CV^2 = \frac{1}{2}(10^{-4})(144) = 7.2\times10^{-3}\,\text{J}$
-
-### Set 3: Quantum Mechanics
-
-11. Find the de Broglie wavelength of a 100 eV electron.
-    - $\lambda = h/\sqrt{2mKE} \approx 0.123\,\text{nm}$
-
-12. Find the energy of a photon with wavelength 500 nm.
-    - $E = hc/\lambda \approx 2.48\,\text{eV}$
-
-13. Find the ground state energy of a particle in a 1 nm box.
-    - $E_1 = h^2/(8mL^2) \approx 0.376\,\text{eV}$ (Griffiths 2018)
-
-14. Find the probability of finding a particle in the first half of an infinite well.
-    - $P = \int_0^{L/2} |\psi|^2 dx = 1/2$ (by symmetry)
-
-15. Find the angular momentum of a 2p electron.
-    - $L = \sqrt{l(l+1)}\hbar = \sqrt{2}\hbar$ (Schrödinger 1926)
-
-*All problems use S.I. units; per Newton 1687, Maxwell 1865, Einstein 1905, Bohr 1913, Schrödinger 1926.*
+### 5. 故障處置與重測 / Fault handling and retest
+```mermaid
+flowchart TD
+    A[異常或 FAIL / Fault or FAIL] --> B[停止命令、隔離能源 / Stop command and isolate energy]
+    B --> C[安全卸壓並固定手臂 / Depressurize safely and secure arm]
+    C --> D[記錄讀值、韌體及事件 / Log readings, firmware, event]
+    D --> E{根因已修正並覆核?}
+    E -->|否 / No| F[保持停用 / Keep disabled]
+    E -->|是 / Yes| G[重做受影響測試 / Repeat affected tests]
+    G --> H{通過?}
+    H -->|否 / No| A
+    H -->|是 / Yes| I[簽核並保存證據 / Sign off and archive evidence]
+```
+
+## References
+
+[1]: https://cdn.standards.iteh.ai/samples/59970/06ad76004ab746ff90b82cf44a8b0752/ISO-13850-2015.pdf "ISO 13850:2015 Emergency stop function"
+[2]: https://www.cencenelec.eu/media/CEN-CENELEC/Areas%20of%20Work/CENELEC%20sectors/Mechanical%20and%20Machines/Documents/Quicklinks/eniso12100relationmachinerydirective.pdf "CEN-CENELEC guidance on EN ISO 12100 risk assessment and risk reduction"
+[3]: https://pmc.ncbi.nlm.nih.gov/articles/PMC10050439/ "Mak et al. Adaptive control of a soft pneumatic actuator using experimental characterization"
+[4]: https://cdn.standards.iteh.ai/samples/22244/d058a9d8bacf41cd85def67ab70afc87/ISO-9283-1998.pdf "ISO 9283:1998 Manipulating industrial robots performance criteria and test methods"

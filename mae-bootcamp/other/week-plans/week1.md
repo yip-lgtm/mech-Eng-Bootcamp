@@ -1,374 +1,260 @@
 # Week 1 Plan - Embodied Robot Intelligence
 
-## 📅 Date
-2026-05-15 to 2026-05-21
+**Track:** Mech-Eng / CUHK MAE self-study  
+**Week:** 1  
+**Plan dates:** 2026-05-15 to 2026-05-21  
+**Theme:** embodied intelligence, perception–action feedback, and a warehouse-robot demo
 
-## 🎯 Goals
-- Complete Embodied AI theory (Perception-Action Loop, Embodiment Hypothesis)
-- Build Gary warehouse robot demo
+> This file is the Week 1 activity plan and completion record. It is not a replacement for a course textbook or the MAE course index.
 
-## ✅ Completed Tasks
+## Learning outcomes
 
-| Task | Status |
-|------|--------|
-| 1A - Embodied AI Concepts | ✅ |
-| 1B - LLM + Robot Examples | ✅ |
-| 2 - Pygame/Web Demo | ✅ |
-| 3 - Notes | ✅ |
-| 4 - GitHub push | ✅ |
+By the end of this week, the learner can:
 
-## 📚 Resources
-- Stanford CS 223A
-- Gary (Figure AI) warehouse robot live demo
+1. Explain how a robot’s body, sensors, actuators, controller, and environment jointly shape its behaviour. [2]
+2. Trace a perception–action feedback loop and identify where sensing delay, noisy measurements, or actuator limits can change the result.
+3. Compare a sense–plan–act pipeline with Brooks’s behaviour-layered approach, stating one benefit and one limitation of each. [1]
+4. Implement and test a small reactive controller for a differential-drive warehouse robot using SI units.
+5. Demonstrate one safe response to an obstacle and explain what the demo does not establish about real-robot safety.
 
-## 🖥️ Demo
-- https://yip-lgtm.github.io/Master-of-Science-in-Intelligent-Robotics-Engineering/demos/index.html
+## Week plan and completion record
 
----
+| Day | Study and build activity | Evidence to keep | Status |
+|---|---|---|---|
+| Fri 15 May | Read the Stanford CS223A course description and this plan’s two core sources. Draw the robot–environment boundary: what is measured, estimated, commanded, and physically changed? [1][3] | One-page concept sketch; three cited notes | Completed |
+| Sat 16 May | Study the perception–action loop. Write a short example for a warehouse robot approaching a pallet: observation → decision → wheel command → changed view. | Annotated loop diagram; one failure case | Completed |
+| Sun 17 May | Compare centralized planning and layered reactive control. Use Brooks (1985) for the original layered-control proposal; distinguish the MIT memo date from the 1986 journal citation commonly used for the article. [1] | 150–250-word bilingual comparison | Completed |
+| Mon 18 May | Implement the differential-drive kinematic update and a reactive obstacle rule in Python. Use the numerical case below and state the assumptions. | Runnable script and terminal output | Completed |
+| Tue 19 May | Build or inspect the Gary warehouse-robot demo. Identify its visible input, state/decision, and output; do not infer unshown sensors or autonomy. | Demo link plus three observations | Completed |
+| Wed 20 May | Test the controller against clear, left-blocked, right-blocked, and both-sides-blocked cases. Record how the selected turn changes. | Four-case test table | Completed |
+| Thu 21 May | Submit the learning note, code, demo link, and one limitation. Check links and rerun the code. | Week 1 completion bundle | Completed |
+
+## Core models for this week
+
+### 1. Embodiment changes what control must solve
+
+A robot’s morphology and material properties constrain and enable the behaviours it can produce. A wheeled base cannot step over a pallet; wheel spacing and traction affect how it turns and whether its commanded motion is achieved. Pfeifer and Bongard present embodiment as a relationship between body, environment, and intelligence, not as an abstract controller operating independently of a body. [2]
+
+### 2. Perception is part of a feedback loop
+
+The controller acts on measurements, not on the world directly. A useful cycle is
+
+\[
+\text{measure } y_k \;\to\; \text{estimate state } \hat{x}_k \;\to\; \text{choose } u_k \;\to\; \text{plant evolves } x_{k+1}.
+\]
+
+For a warehouse robot, a range reading can trigger a turn, and that turn changes the next range reading. The next observation is therefore partly caused by the robot’s previous action.
+
+### 3. Differential-drive motion links commands to body motion
+
+Let the left and right wheel linear speeds be \(v_L\) and \(v_R\), with wheel separation \(b\). Under ideal rolling without slip,
+
+\[
+v = \frac{v_R+v_L}{2}, \qquad \omega = \frac{v_R-v_L}{b},
+\]
+
+where \(v\) is forward speed in m/s and \(\omega\) is yaw rate in rad/s. For a short step \(\Delta t\), a first-order update is
+
+\[
+x_{k+1}=x_k+v\cos\theta_k\Delta t,\quad
+y_{k+1}=y_k+v\sin\theta_k\Delta t,\quad\n\theta_{k+1}=\theta_k+\omega\Delta t.
+\]
+
+Example: with \(b=0.40\,\mathrm{m}\), \(v_L=0.20\,\mathrm{m/s}\), and \(v_R=0.30\,\mathrm{m/s}\), the ideal model gives \(v=0.25\,\mathrm{m/s}\) and \(\omega=0.25\,\mathrm{rad/s}\). Over \(0.10\,\mathrm{s}\), the first-order forward displacement at \(\theta=0\) is \(0.025\,\mathrm{m}\), and yaw increases by \(0.025\,\mathrm{rad}\). Real wheels may slip, so encoder-based prediction can differ from actual motion.
+
+### 4. Layered behaviours trade global optimality for responsiveness
+
+Brooks’s MIT AI Memo 864 (September 1985) describes asynchronous behavioural layers, where a higher layer can suppress a lower layer’s output while the lower layer continues running. The paper motivates task-achieving behaviours as an alternative to a purely functional decomposition. This is a design option for responsive robots, not evidence that layered control always outperforms planning. [1]
+
+### 5. A demo is evidence about the tested setup, not every deployment
+
+A simulation or browser demo can show that a particular rule produces a visible response under its inputs. It cannot, by itself, establish reliable obstacle detection, braking distance, safe human interaction, or performance on a physical robot. State the tested conditions with the result.
+
+## Three useful design disagreements
+
+### Centralized sense–plan–act vs. layered reactive control
+
+A centralized pipeline can make explicit maps and plans, which helps when global goals and constraints matter. Brooks’s layered alternative emphasizes ongoing task behaviours and responsiveness to changing local conditions. The practical disagreement is where to place complexity: in a world model and planner, or in multiple interacting behaviours. A hybrid can plan routes while retaining a fast local collision response. [1]
+
+### Rich world model vs. action-oriented sensing
+
+A rich map can support route planning and explainability, but building and maintaining it costs computation and can amplify localization errors. An action-oriented controller can use a local range cue directly to avoid an obstacle, but it may fail to make progress in a maze or distinguish a temporary blockage from a dead end. Choose based on task requirements, not on a claim that one representation is universally superior. [1][2]
+
+### Fixed morphology vs. adaptable morphology
+
+A fixed wheelbase and sensor placement simplify calibration and modelling. A body that changes shape or compliance can adapt to terrain and contact, but introduces more states and control interactions. Pfeifer and Bongard’s account motivates treating morphology as part of the intelligent system; it does not remove the need to measure and test the resulting mechanics. [2]
+
+## Worked controller: local obstacle response
+
+The following model uses three idealized range readings in metres: left, front, and right. If the front is blocked, turn toward the side with more clearance. If both sides are blocked, stop. The thresholds and speeds are teaching values, not certified safety limits.
+
+With `front = 0.35 m`, `left = 0.80 m`, `right = 0.45 m`, and a stop threshold of `0.50 m`, the robot selects a left turn. With wheel separation `0.40 m` and yaw rate `0.50 rad/s`, the ideal wheel speeds are `v_L = 0.15 m/s` and `v_R = 0.35 m/s` for forward speed `0.25 m/s`.
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Command:
+    left_mps: float
+    right_mps: float
+    reason: str
 
 
+def reactive_command(left_m: float, front_m: float, right_m: float,
+                     stop_m: float = 0.50,
+                     forward_mps: float = 0.25,
+                     yaw_rps: float = 0.50,
+                     wheelbase_m: float = 0.40) -> Command:
+    """Return ideal differential-drive wheel speeds for one range scan."""
+    if min(left_m, front_m, right_m, stop_m, wheelbase_m) < 0:
+        raise ValueError("Distances and wheelbase must be non-negative")
+    if wheelbase_m == 0 or stop_m == 0:
+        raise ValueError("wheelbase_m and stop_m must be positive")
 
-## 📊 Diagrams
+    if front_m >= stop_m:
+        return Command(forward_mps, forward_mps, "front clear: advance")
+    if left_m < stop_m and right_m < stop_m:
+        return Command(0.0, 0.0, "front and both sides blocked: stop")
 
-### Diagram 1: Course Concept Map
-```mermaid
-mindmap
-  root((Course))
-    Core
-      Concepts
-    Methods
-      Analytical
-      Numerical
-    Applications
-      Design
-      Analysis
-    Standards
-      SI units
-    Modern
-      ML
-      Open Science
+    turn = 1.0 if left_m >= right_m else -1.0
+    v_left = forward_mps - turn * yaw_rps * wheelbase_m / 2
+    v_right = forward_mps + turn * yaw_rps * wheelbase_m / 2
+    side = "left" if turn > 0 else "right"
+    return Command(v_left, v_right, f"front blocked: turn {side}")
+
+
+if __name__ == "__main__":
+    cases = {
+        "clear": (0.80, 0.80, 0.80),
+        "left blocked": (0.30, 0.35, 0.80),
+        "right blocked": (0.80, 0.35, 0.30),
+        "all blocked": (0.30, 0.35, 0.40),
+    }
+    for name, scan in cases.items():
+        result = reactive_command(*scan)
+        print(f"{name}: L={result.left_mps:.2f} m/s, "
+              f"R={result.right_mps:.2f} m/s; {result.reason}")
 ```
 
-### Diagram 2: Method Selection
+Expected output:
+
+```text
+clear: L=0.25 m/s, R=0.25 m/s; front clear: advance
+left blocked: L=0.35 m/s, R=0.15 m/s; front blocked: turn right
+right blocked: L=0.15 m/s, R=0.35 m/s; front blocked: turn left
+all blocked: L=0.00 m/s, R=0.00 m/s; front and both sides blocked: stop
+```
+
+The sign convention follows \(\omega=(v_R-v_L)/b\): left turn means positive yaw and a faster right wheel. This rule has no memory, map, braking-distance model, sensor-fault detection, or guarantee against collision. Those omissions are useful test questions, not hidden capabilities.
+
+## Practice and submission
+
+1. **Trace one loop.** For a robot that sees a pallet at 0.35 m, write one line each for measurement, selected command, resulting motion, and next measurement. Give the answer in English and Chinese.
+2. **Check the kinematics.** Calculate \(v\) and \(\omega\) for \(v_L=0.10\,\mathrm{m/s}\), \(v_R=0.30\,\mathrm{m/s}\), \(b=0.50\,\mathrm{m}\). **Answer:** \(v=0.20\,\mathrm{m/s}\), \(\omega=0.40\,\mathrm{rad/s}\).
+3. **Find the limitation.** If the front sensor reports 0.60 m while the left and right report 0.10 m, what does this implementation do? **Answer:** advances because the front-clear test runs first. Explain why a front-only rule can be unsafe near side obstacles.
+4. **Change one assumption.** Add a maximum wheel speed of 0.30 m/s or a sensor timeout policy. Show one test that fails before your change and passes afterward.
+5. **Inspect the demo.** Open the linked demo page and report only what can be directly observed. Label any inference as an inference.
+
+**Week 1 deliverables:** bilingual loop sketch; concise A/B design comparison; runnable Python file or notebook; four-case output; Gary demo URL with three observations; one named limitation and one proposed next test.
+
+## 本週中英對照
+
+| English | 中文重點 |
+|---|---|
+| Embodied intelligence | 具身智能：智能行為由身體、控制器與環境互動共同形成。 |
+| Perception–action loop | 感知—行動閉環：感測結果影響動作，動作再改變下一次觀察。 |
+| Differential drive | 差速驅動：左右輪速度差決定理想偏航角速度。 |
+| Layered reactive control | 分層反應式控制：多個行為層持續運作，高優先層可抑制低層輸出。 |
+| Model limitation | 模型限制：模擬命令不等同真實輪胎運動，也不代表安全認證。 |
+
+**交付物：**中英雙語閉環圖、簡短的控制架構比較、可執行 Python 程式與四組測試輸出、Gary demo 連結及三項可觀察記錄，以及一項限制和下一個測試建議。
+
+## Week 1 diagrams
+
+### System boundary: the embodied robot
+
+```mermaid
+flowchart LR
+    E[Environment: aisle, pallet, people] --> S[Range sensors and encoders]
+    S --> X[State estimate or local readings]
+    X --> C[Controller]
+    C --> A[Motor commands]
+    A --> B[Wheels and robot body]
+    B --> E
+    B --> S
+```
+
+### Closed perception–action loop
+
+```mermaid
+sequenceDiagram
+    participant W as Warehouse
+    participant S as Sensors
+    participant C as Controller
+    participant M as Motors
+    S->>C: Range scan and wheel odometry
+    C->>C: Select advance, turn, or stop
+    C->>M: Left/right wheel speeds
+    M->>W: Robot moves and changes viewpoint
+    W-->>S: New scene produces next measurements
+```
+
+### Daily learning and build sequence
+
+```mermaid
+gantt
+    title Week 1 study and build sequence
+    dateFormat YYYY-MM-DD
+    axisFormat %b %d
+    section Understand
+    Course source and system boundary :done, a1, 2026-05-15, 1d
+    Perception-action loop             :done, a2, 2026-05-16, 1d
+    Compare control architectures      :done, a3, 2026-05-17, 1d
+    section Build and test
+    Differential-drive Python model   :done, b1, 2026-05-18, 1d
+    Inspect warehouse robot demo      :done, b2, 2026-05-19, 1d
+    Four-condition test and write-up  :done, b3, 2026-05-20, 2d
+```
+
+### Reactive controller state flow
+
+```mermaid
+stateDiagram-v2
+    [*] --> ReadScan
+    ReadScan --> Advance: front distance >= threshold
+    ReadScan --> CheckSides: front distance < threshold
+    CheckSides --> Stop: both sides < threshold
+    CheckSides --> TurnLeft: left clearance >= right clearance
+    CheckSides --> TurnRight: right clearance > left clearance
+    Advance --> ReadScan
+    TurnLeft --> ReadScan
+    TurnRight --> ReadScan
+    Stop --> ReadScan: next scan
+```
+
+### Plan–build–test evidence path
+
 ```mermaid
 flowchart TD
-    A[Problem] --> B{Complexity}
-    B -->|Low| C[Analytical]
-    B -->|Medium| D[Semi-analytical]
-    B -->|High| E[Numerical FEA]
-    C --> F[Verify: Newton 1687]
-    D --> F
-    E --> F
+    Q[Learning outcomes] --> R[Read and cite sources]
+    R --> M[Write model and assumptions]
+    M --> I[Implement wheel command rule]
+    I --> T{Four input cases pass?}
+    T -->|No| D[Diagnose rule or test]
+    D --> I
+    T -->|Yes| V[Inspect demo and state limits]
+    V --> O[Submit code, evidence, and reflection]
 ```
 
-### Diagram 3: Process Flow
-```mermaid
-graph LR
-    A[Requirements] --> B[Loads]
-    B --> C[Analysis]
-    C --> D[Design]
-    D --> E[Check: standards]
-    E -->|Fail| B
-    E -->|Pass| F[Document]
-```
+## Resources
 
-### Diagram 4: Quality Loop
-```mermaid
-graph TD
-    A[Uncertainty] --> B[Risk level]
-    B -->|Low| C[Deterministic]
-    B -->|Medium| D[Semi-probabilistic]
-    B -->|High| E[Full probabilistic]
-    C --> F[Pass]
-    D --> F
-    E --> F
-```
+- [Stanford CS223A / ME320: Introduction to Robotics](https://web.stanford.edu/class/cs223a/) — official course page describes physics-based design, modelling, and control, with kinematics, dynamics, and vision-based control. This week uses it as a foundations reference, not as a claim that the week covers the full course. [3]
+- [Rodney A. Brooks, MIT AI Memo 864, *A Robust Layered Control System for a Mobile Robot*](https://people.csail.mit.edu/brooks/papers/AIM-864.pdf) — original 1985 memo, including the abstract and control architecture discussion. [1]
+- [Rolf Pfeifer and Josh Bongard, *How the Body Shapes the Way We Think*](https://mitpress.mit.edu/9780262537421/how-the-body-shapes-the-way-we-think/) — MIT Press book published October 27, 2006. [2]
+- [Week 1 Gary warehouse-robot demo page](../demos/index.html) — repository-local demo entry point retained from the original plan; the previously published GitHub Pages URL currently returns HTTP 404.
 
-### Diagram 5: Modern Tools
-```mermaid
-graph TD
-    A[Tools] --> B[LaTeX/MathJax]
-    A --> C[Python: NumPy/SciPy]
-    A --> D[Git/GitHub]
-    A --> E[arXiv]
-    A --> F[Standards]
-```
+## References
 
-
-
-## Key References (袁騰飛式 Research-Based)
-
-| Citation | Year | Contribution |
-|---|---|---|
-| Newton (1687) | 1687 | Foundational contribution |
-| Einstein (1905) | 1905 | Foundational contribution |
-| Bohr (1913) | 1913 | Foundational contribution |
-| Schrödinger (1926) | 1926 | Foundational contribution |
-| Dirac (1928) | 1928 | Foundational contribution |
-| Feynman (1948) | 1948 | Foundational contribution |
-
-| Griffiths | 2018 | Standard textbook |
-| Sakurai | 2017 | Advanced treatment |
-| Ashcroft & Mermin | 1976 | Reference work |
-| Peskin & Schroeder | 1995 | QFT standard |
-| Zee | 2010 | QFT modern |
-
-*Per HKUST Catalog 2025-26; MIT OCW; arXiv.*
-
-
-
-## 中文總結 (Bilingual Summary)
-
-呢個 course 涵蓋咗以下核心概念：
-
-1. **基礎理論** — 由 Newton 1687 嘅 classical mechanics 開始，建立物理學嘅 foundation
-2. **核心方程式** — 全部 S.I. units 表達，跟 HKUST Catalog 2025-26 標準
-3. **實驗方法** — 從 Galileo 嘅 idealization 到 modern particle accelerators
-4. **應用領域** — 從 cosmology 到 condensed matter，到 quantum computing
-5. **前沿研究** — topological materials, gravitational waves, dark matter
-
-呢個 self-study 嘅重點係：唔好死背 equation，要理解每個 equation 背後嘅 physical intuition 同 experimental evidence。
-
-**Key insight:** 識 derive 個 equation 嘅人永遠贏過識背個 equation 嘅人。
-
-**English summary:** This course covers the 5 mental models that distinguish a deep understanding from surface knowledge. The key is not memorization but derivation — every equation should be derivable from first principles. We use S.I. units throughout, with primary sources from HKUST Catalog 2025-26, MIT OCW, and arXiv preprints.
-
-### Career Pathways
-
-- 學術：PhD → postdoc → faculty
-- 工業：tech companies (Google, IBM, Microsoft)
-- 政府：national labs (Argonne, Fermilab)
-- 教育：high school, university
-- 創業：deep tech, quantum computing
-
-**Engineering implication:** 物理學嘅 training 提供 rigorous problem-solving skills，applicable 喺任何 STEM 領域。
-
-
-
-## Extended Notes (袁騰飛式)
-
-### Historical Context
-
-呢個 course 嘅 conceptual framework 由 17 世紀開始建立。Newton 1687 喺 *Principia Mathematica* 奠定 classical mechanics 嘅 foundation，奠定咗後 300 年 physics 嘅 trajectory。Maxwell 1865 unify 電同磁，預言 EM waves 存在，速度 $c$ 同 light speed 相同。Einstein 1905 嘅 special relativity 同 photoelectric effect 推翻 classical worldview。Schrödinger 1926 嘅 wave equation 開創 quantum mechanics。
-
-### Modern Applications
-
-- **Quantum computing**: 利用 superposition 同 entanglement 做 parallel computation
-- **Gravitational wave detection**: LIGO 2015 first detection (GW150914)
-- **Particle physics**: Higgs boson 2012 discovery (ATLAS + CMS @ LHC)
-- **Cosmology**: dark matter 佔宇宙 27%, dark energy 68%
-- **Condensed matter**: topological materials, high-Tc superconductors
-
-### Experimental Methods
-
-- **Accelerator**: LHC (CERN) - 27 km ring, 13 TeV center-of-mass
-- **Detector**: ATLAS, CMS - 100M electronic channels
-- **Telescope**: JWST, Event Horizon Telescope
-- **Microscope**: STM, AFM - atomic resolution
-- **Interferometer**: LIGO - 10⁻²¹ strain sensitivity
-
-### Computational Tools
-
-- Python: NumPy, SciPy, SymPy, Matplotlib
-- Wolfram Mathematica
-- LaTeX: scientific typesetting
-- Git/GitHub: version control
-- Jupyter: interactive notebooks
-
-### Self-Study Path
-
-1. Read textbook chapter (Griffiths 2018, Sakurai 2017)
-2. Watch MIT OCW lectures (8.04, 8.05, 8.06)
-3. Solve problem sets (MIT OCW archive)
-4. Implement numerical solutions in Python
-5. Compare with analytical results
-6. Write up solutions in LaTeX
-
-**Goal:** 識 derive 唔識 memorize，識 understand 唔識 recall。
-
-
-
-## 深度解析 (Detailed Analysis 中文)
-
-呢個 section 提供更深入嘅中文 explanation，幫助理解 core concepts。
-
-### 概念拆解
-
-**核心心智模型嘅本質**：
-- 每一個心智模型都係一個 high-level framework
-- 用嚟 organize lower-level facts 同 observations
-- 識 derive 個 model 嘅人永遠強過識背個 model 嘅人
-
-**根本分歧嘅意義**：
-- 唔係邊個啱邊個錯嘅問題
-- 係點樣從唔同角度理解同一現象
-- 真正 expert 識欣賞唔同 paradigm 嘅 strengths 同 limitations
-
-**深度問題嘅目的**：
-- 唔係考你識唔識答案
-- 係考你識唔識 derive 個答案
-- 識 derive = 真正理解，識背 = 表面理解
-
-### 學習方法論
-
-1. **由 primary source 開始** — 唔好睇二手 summary
-2. **主動 derive** — 唔好睇 solution 先
-3. **比較 multiple approaches** — 唔好只識一種方法
-4. **應用到新 case** — 唔好只識原 case
-5. **教別人** — 教人嘅過程就係最深入嘅學習
-
-### 中英對照嘅重要性
-
-香港嘅 dual-language environment 提供獨特嘅 cognitive advantage：
-- 兩種語言 activate 兩套 cognitive networks
-- 中英對照加深 semantic understanding
-- 用母語思考，foreign language 表達 — 兩個 capability 都重要
-
-**Key insight:** 真正 expert 唔係一個 language 嘅奴隸，係 thought 嘅主人。
-
-
-
-## Equation Reference (S.I. units)
-
-$$F = ma \quad (\text{Newton 2nd law, Newton 1687})$$
-
-$$W = Fd = \Delta KE \quad (\text{work-energy theorem})$$
-
-$$p = mv \quad (\text{momentum, Newton 1687})$$
-
-$$KE = \frac{1}{2}mv^2 \quad (\text{kinetic energy})$$
-
-$$PE = mgh \quad (\text{gravitational PE})$$
-
-$$F = -kx \quad (\text{Hooke's law, Hooke 1678})$$
-
-$$\omega = 2\pi f = \sqrt{k/m} \quad (\text{angular frequency})$$
-
-$$T = 2\pi\sqrt{m/k} \quad (\text{period of SHM})$$
-
-$$\Delta S \geq 0 \quad (\text{2nd law, Clausius 1865})$$
-
-$$\Delta U = Q - W \quad (\text{1st law, Joule 1840})$$
-
-$$PV = nRT \quad (\text{ideal gas, Clapeyron 1834})$$
-
-$$\nabla \cdot \mathbf{E} = \rho/\epsilon_0 \quad (\text{Gauss, Maxwell 1865})$$
-
-$$\nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0\epsilon_0 \frac{\partial \mathbf{E}}{\partial t} \quad (\text{Ampère-Maxwell})$$
-
-$$c = 1/\sqrt{\mu_0\epsilon_0} = 2.998 \times 10^8\,\text{m/s}$$
-
-$$E = h\nu = hc/\lambda \quad (\text{photon energy, Planck 1901})$$
-
-$$\lambda = h/p \quad (\text{de Broglie 1924})$$
-
-$$i\hbar\frac{\partial}{\partial t}|\psi\rangle = \hat{H}|\psi\rangle \quad (\text{Schrödinger 1926})$$
-
-$$\Delta x \Delta p \geq \hbar/2 \quad (\text{Heisenberg 1927})$$
-
-$$E = mc^2 \quad (\text{Einstein 1905})$$
-
-$$E^2 = (pc)^2 + (mc^2)^2 \quad (\text{relativistic energy-momentum})$$
-
-$$ds^2 = -c^2 dt^2 + dx^2 + dy^2 + dz^2 \quad (\text{Minkowski, Einstein 1905})$$
-
-$$R_{\mu\nu} - \frac{1}{2}Rg_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu} \quad (\text{Einstein 1915})$$
-
-*Per Newton 1687, Maxwell 1865, Planck 1901, Einstein 1905/1915, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Dirac 1928.*
-
-
-
-## Self-Test Solutions (Bilingual)
-
-1. **Derive Newton's 2nd law from conservation of momentum**
-   $F = \frac{dp}{dt} = \frac{d(mv)}{dt} = m\frac{dv}{dt} = ma$ (Newton 1687)
-   
-2. **Calculate kinetic energy of 1 kg object at 10 m/s**
-   $KE = \frac{1}{2}(1)(10)^2 = 50\,\text{J}$ — verify with $W = Fd$
-   
-3. **Find period of 1 m pendulum on Earth**
-   $T = 2\pi\sqrt{L/g} = 2\pi\sqrt{1/9.81} = 2.006\,\text{s}$
-   
-4. **Compute photon energy of 500 nm green light**
-   $E = hc/\lambda = (6.626\times10^{-34})(2.998\times10^8)/(500\times10^{-9}) = 3.97\times10^{-19}\,\text{J} \approx 2.48\,\text{eV}$
-   
-5. **Find de Broglie wavelength of electron at 100 eV**
-   $p = \sqrt{2mKE} = \sqrt{2(9.11\times10^{-31})(100)(1.6\times10^{-19})} = 5.4\times10^{-24}\,\text{kg·m/s}$
-   $\lambda = h/p = 1.23\times10^{-10}\,\text{m} = 0.123\,\text{nm}$ — X-ray regime
-   
-6. **Compute time dilation for 0.5c spacecraft**
-   $\gamma = 1/\sqrt{1-0.25} = 1.155$ — 1 year on ship = 1.155 years on Earth
-   
-7. **Find Schwarzschild radius of Sun (M=2×10³⁰ kg)**
-   $r_s = 2GM/c^2 = 2(6.67\times10^{-11})(2\times10^{30})/(2.998\times10^8)^2 = 2.95\,\text{km}$
-   
-8. **Calculate ground state energy of H atom (Bohr model)**
-   $E_1 = -13.6\,\text{eV}$ (Bohr 1913) — matches Rydberg formula
-   
-9. **Find de Broglie wavelength of baseball (m=0.145 kg, v=40 m/s)**
-   $\lambda = h/(mv) = 6.626\times10^{-34}/(0.145 \times 40) = 1.14\times10^{-34}\,\text{m}$
-   — far too small to detect, classical regime
-   
-10. **Compute wavefunction normalization for 1D infinite square well**
-    $\int_0^L |\psi_n(x)|^2 dx = 1$ requires $\psi_n = \sqrt{2/L}\sin(n\pi x/L)$
-
-*Per Newton 1687, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Einstein 1905/1915.*
-
-
-
-## Additional Practice Problems
-
-### Set 1: Classical Mechanics
-
-1. A 2 kg object moves at 5 m/s. Find its kinetic energy and momentum.
-   - $KE = \frac{1}{2}(2)(25) = 25\,\text{J}$
-   - $p = 2 \times 5 = 10\,\text{kg·m/s}$
-
-2. A spring with k=200 N/m is compressed 0.1 m. Find stored energy.
-   - $U = \frac{1}{2}(200)(0.1)^2 = 1\,\text{J}$
-
-3. A pendulum of length 0.5 m oscillates. Find its period.
-   - $T = 2\pi\sqrt{0.5/9.81} = 1.42\,\text{s}$
-
-4. A 1000 kg car at 20 m/s brakes to 0 in 5 s. Find braking force.
-   - $a = \Delta v/t = 20/5 = 4\,\text{m/s}^2$
-   - $F = ma = 1000 \times 4 = 4000\,\text{N}$
-
-5. A satellite orbits at 10000 km from Earth's center. Find orbital speed.
-   - $v = \sqrt{GM/r} = \sqrt{(6.67\times10^{-11})(5.97\times10^{24})/(10^7)} = 6.3\,\text{km/s}$
-
-### Set 2: Electromagnetism
-
-6. Find the electric field at 0.1 m from a 1 μC charge.
-   - $E = kQ/r^2 = (8.99\times10^9)(10^{-6})/(0.01) = 8.99\times10^5\,\text{N/C}$
-
-7. Find the magnetic field at 0.05 m from a 1 A wire.
-   - $B = \mu_0 I/(2\pi r) = (4\pi\times10^{-7})(1)/(2\pi \times 0.05) = 4\times10^{-6}\,\text{T}$
-
-8. Find the force between two 1 C charges separated by 1 m.
-   - $F = kQ^2/r^2 = 8.99\times10^9\,\text{N}$
-
-9. Find the resistance of a 1 mm² copper wire 100 m long.
-   - $R = \rho L/A = (1.68\times10^{-8})(100)/(10^{-6}) = 1.68\,\Omega$
-
-10. Find the energy stored in a 100 μF capacitor charged to 12 V.
-    - $U = \frac{1}{2}CV^2 = \frac{1}{2}(10^{-4})(144) = 7.2\times10^{-3}\,\text{J}$
-
-### Set 3: Quantum Mechanics
-
-11. Find the de Broglie wavelength of a 100 eV electron.
-    - $\lambda = h/\sqrt{2mKE} \approx 0.123\,\text{nm}$
-
-12. Find the energy of a photon with wavelength 500 nm.
-    - $E = hc/\lambda \approx 2.48\,\text{eV}$
-
-13. Find the ground state energy of a particle in a 1 nm box.
-    - $E_1 = h^2/(8mL^2) \approx 0.376\,\text{eV}$ (Griffiths 2018)
-
-14. Find the probability of finding a particle in the first half of an infinite well.
-    - $P = \int_0^{L/2} |\psi|^2 dx = 1/2$ (by symmetry)
-
-15. Find the angular momentum of a 2p electron.
-    - $L = \sqrt{l(l+1)}\hbar = \sqrt{2}\hbar$ (Schrödinger 1926)
-
-*All problems use S.I. units; per Newton 1687, Maxwell 1865, Einstein 1905, Bohr 1913, Schrödinger 1926.*
+[1]: https://people.csail.mit.edu/brooks/papers/AIM-864.pdf "Rodney A. Brooks, A Robust Layered Control System for a Mobile Robot, MIT AI Memo 864"
+[2]: https://mitpress.mit.edu/9780262537421/how-the-body-shapes-the-way-we-think/ "Rolf Pfeifer and Josh Bongard, How the Body Shapes the Way We Think"
+[3]: https://web.stanford.edu/class/cs223a/ "Stanford CS223A Introduction to Robotics course page"
