@@ -1,426 +1,147 @@
 # 24-Week Bootcamp Progress Tracker
 
-> **Start Date:** 2026-06-13 (Saturday)
-> **Target End:** 2026-11-28
-> **Today:** Auto-fill
+> **Purpose / 用途:** Track weekly study, evidence, and project milestones for the 24-week weekend bootcamp. This is a working tracker, not a transcript of CUHK degree requirements.
+>
+> **Schedule / 時程:** Saturday 2026-06-13 through Saturday 2026-11-21, one study week per Saturday. The original target date of 2026-11-28 was one week after Week 24 and is corrected here.
+>
+> **Last reviewed / 最近檢視:** 2026-12-09. Status cells intentionally remain unmarked until supported by a learner's evidence.
 
-## 📊 Overall Progress
+## How to use this tracker / 使用方法
 
-| Phase | Weeks | Status | Started | Completed |
-|-------|-------|--------|---------|-----------|
-| **Phase 1** Foundations | 1-6 | 🔵 In progress | - | - |
-| **Phase 2** Mechatronics & Control | 7-12 | ⬜ Not started | - | - |
-| **Phase 3** Robotics & Advanced | 13-18 | ⬜ Not started | - | - |
-| **Phase 4** Integration & FYP | 19-24 | ⬜ Not started | - | - |
+Mark a week **Done** only after its evidence link or artifact is recorded. Use **In progress**, **Blocked**, or **Not started** in the Status column; write a short reason for a blocked item. Record actual completion dates, not planned dates. A missed Saturday does not change the week number: log the make-up date in Notes. Update the phase summary from the weekly table rather than estimating progress from time elapsed.
 
-**Total Progress:** 0 / 24 weeks (0%)
+「完成」須附上作品或證據連結。狀態請使用「進行中」、「受阻」、「未開始」或「完成」；受阻時簡述原因。補課不改週次，請在備註記錄實際日期。階段進度依週表的已完成項目統計，不按日曆推算。
 
-## 📅 Week-by-Week
+## Progress summary / 進度摘要
 
-| Week | Date | Phase | Key Focus | Simulator Update | Status | Notes |
-|------|------|-------|-----------|------------------|--------|-------|
-| 1 | 2026-06-13 | 1 | ENGG1110/1120/1130 (Programming + Linear Algebra) | Basic structure | ⬜ | |
-| 2 | 2026-06-20 | 1 | MATH1510 + PHYS1110 + MAEG1020 | Review | ⬜ | |
-| 3 | 2026-06-27 | 1 | MAEG2020 Engineering Mechanics | Kinematics 強化 | ⬜ | |
-| 4 | 2026-07-04 | 1 | MAEG3010 Mechanics of Materials | Stress analysis | ⬜ | |
-| 5 | 2026-07-11 | 1 | EEEN3030 Materials + ELEG2202 Circuits | Sensor modeling | ⬜ | |
-| 6 | 2026-07-18 | 1 | MAEG2030 Thermo + ENGG2720/2740 | Dynamics | ⬜ | |
-| 7 | 2026-07-25 | 2 | MAEG3050 Control Systems | PID 優化 + 平滑 | ⬜ | |
-| 8 | 2026-08-01 | 2 | MAEG3020 Manufacturing + MAEG3040 Design | Real motor model | ⬜ | |
-| 9 | 2026-08-08 | 2 | MAEG3030 Fluid + MAEG4030 Heat | Thermal limits | ⬜ | |
-| 10 | 2026-08-15 | 2 | MAEG4040 Mechatronic Systems | Force feedback | ⬜ | |
-| 11 | 2026-08-22 | 2 | MAEG2601/2602 + Soft skills | State machine | ⬜ | |
-| 12 | 2026-08-29 | 2 | Mid-program review | Refactor | ⬜ | |
-| 13 | 2026-09-05 | 3 | MAEG3060 Intro to Robotics | IK + workspace | ⬜ | |
-| 14 | 2026-09-12 | 3 | MAEG2050 Robot Development | Physical prototype plan | ⬜ | |
-| 15 | 2026-09-19 | 3 | MAEG4050 Modern Control | LQR + Kalman | ⬜ | |
-| 16 | 2026-09-26 | 3 | MAEG3080 + MAEG5060/5070 | ML-based Agent | ⬜ | |
-| 17 | 2026-10-03 | 3 | MAEG5080 + ENGG2020 | FSM formalization | ⬜ | |
-| 18 | 2026-10-10 | 3 | ENGG5404/5402/5403 | Advanced robotics | ⬜ | |
-| 19 | 2026-10-17 | 4 | MAEG4998 FYP I | Project proposal | ⬜ | |
-| 20 | 2026-10-24 | 4 | MAEG4010/4020 + Integration | CAD/Manufacturing | ⬜ | |
-| 21 | 2026-10-31 | 4 | Remaining electives | Multi-robot | ⬜ | |
-| 22 | 2026-11-07 | 4 | LLM-based Agent | AI integration | ⬜ | |
-| 23 | 2026-11-14 | 4 | Documentation + Portfolio | Final polish | ⬜ | |
-| 24 | 2026-11-21 | 4 | MAEG4999 FYP II + Demo | Final demo | ⬜ | |
+| Phase / 階段 | Weeks / 週次 | Planned outcome / 預期成果 | Done / 完成數 | Status / 狀態 |
+|---|---:|---|---:|---|
+| 1 — Engineering foundations / 工程基礎 | 1–6 | Working model, mechanics and materials fundamentals / 可執行模型、力學與材料基礎 | 0 / 6 | Not started / 未開始 |
+| 2 — Mechatronics and control / 機電與控制 | 7–12 | Closed-loop motor model and tested state machine / 閉迴路馬達模型與測試狀態機 | 0 / 6 | Not started / 未開始 |
+| 3 — Robotics and advanced methods / 機械人與進階方法 | 13–18 | Kinematics, prototype plan and validated controller / 運動學、原型方案及已驗證控制器 | 0 / 6 | Not started / 未開始 |
+| 4 — Integration and project / 整合與專題 | 19–24 | Defined project, integrated demo and handover package / 明確專題、整合示範與交付資料 | 0 / 6 | Not started / 未開始 |
+| **Total / 總計** | **1–24** | **24 weekly evidence items / 24 週證據** | **0 / 24 (0%)** | **Not started / 未開始** |
 
-## 🎯 Course Coverage Check
+計算方式：完成率 = 已完成週數 ÷ 24 × 100%。Phase 1–4 是本 bootcamp 的安排，不代表 CUHK 的正式年級或學分要求。CUHK MAEG 的官方課程涵蓋力學與材料、熱力學、設計、製造、機電、控制及機械人；課程清單及要求會按入學年度更新。[1] [2]
 
-| Category | Total | To Study | Status |
-|----------|-------|----------|--------|
-| Major Required (CUHK) | 9 + 2 FYP | 11 | ⬜ |
-| Electives Robotics | 12 | 6-8 | ⬜ |
-| Electives Mechatronics | 3 | 3 | ⬜ |
-| Electives Design/Mfg | 16 | 4-6 | ⬜ |
-| Electives Software | 5 | 2-3 | ⬜ |
-| Electives Energy | 8 | 1-2 | ⬜ |
-| Electives Business | 7 | 1-2 | ⬜ |
-| Electives Materials | 1 | 0-1 | ⬜ |
-| Foundation | 5 | 5 | ⬜ |
-| **PolyU MSc IRE (13 weeks)** | 13 | 13 | ⬜ |
+## Weekly tracker / 每週追蹤
 
-## 📝 Weekly Notes
+| Week | Saturday | Phase | Focus / 重點 | Minimum evidence / 最低交付 | Status | Completed date | Notes / link |
+|---:|---|---:|---|---|---|---|---|
+| 1 | 2026-06-13 | 1 | ENGG1110/1120/1130: programming, linear algebra, multivariable calculus / 程式、線性代數、多變數微積分 | Python environment check; vector/matrix exercise / 環境檢查及向量矩陣練習 | Not started | — | — |
+| 2 | 2026-06-20 | 1 | MATH1510, PHYS1110, MAEG1020: calculus, mechanics/thermodynamics, computational design / 微積分、力學與熱力學、計算設計 | One dimensioned CAD/model artifact and unit-checked calculation / 一份有尺寸模型及單位核算 | Not started | — | — |
+| 3 | 2026-06-27 | 1 | MAEG2020 Engineering Mechanics / 工程力學 | Free-body diagram plus equilibrium or motion solution / 自由體圖及平衡或運動分析 | Not started | — | — |
+| 4 | 2026-07-04 | 1 | MAEG3010 Mechanics of Materials / 材料力學 | Stress–strain calculation with assumptions stated / 列明假設的應力應變計算 | Not started | — | — |
+| 5 | 2026-07-11 | 1 | EEEN3030 Engineering Materials; ELEG2202 Fundamentals of Electric Circuits / 工程材料、電路基礎 | Material choice rationale and checked circuit model / 材料選擇理由及經核對電路模型 | Not started | — | — |
+| 6 | 2026-07-18 | 1 | MAEG2030 Thermodynamics; ENGG2720/2740 mathematical methods / 熱力學與工程數學方法 | Energy balance with units; phase review / 含單位能量平衡及階段回顧 | Not started | — | — |
+| 7 | 2026-07-25 | 2 | MAEG3050 Introduction to Control Systems / 控制系統導論 | Transfer function and step-response plot / 傳遞函數與階躍響應圖 | Not started | — | — |
+| 8 | 2026-08-01 | 2 | MAEG3020 Manufacturing Technology; MAEG3040 Mechanical Design / 製造技術、機械設計 | Manufacturable part drawing and process rationale / 可製造零件圖及工序理由 | Not started | — | — |
+| 9 | 2026-08-08 | 2 | MAEG3030 Fluid Mechanics; MAEG4030 Heat Transfer / 流體力學、熱傳 | One pressure/flow or heat-transfer estimate with boundary conditions / 含邊界條件的流動或傳熱估算 | Not started | — | — |
+| 10 | 2026-08-15 | 2 | MAEG4040 Mechatronic Systems / 機電系統 | Sensor–actuator block diagram and interface list / 感測器至致動器方塊圖及介面清單 | Not started | — | — |
+| 11 | 2026-08-22 | 2 | MAEG2601/2602: engineering practice and practicum; project communication / 工程實踐、實習及專業溝通 | State-machine requirements and test cases / 狀態機需求及測試案例 | Not started | — | — |
+| 12 | 2026-08-29 | 2 | Mid-program review / 中期檢視 | Reproducible repository, issue list and revised plan / 可重現 repo、問題清單及修訂計劃 | Not started | — | — |
+| 13 | 2026-09-05 | 3 | MAEG3060 Introduction to Robotics / 機械人導論 | Forward-kinematics derivation and workspace sketch / 正向運動學推導及工作空間圖 | Not started | — | — |
+| 14 | 2026-09-12 | 3 | MAEG2050 Robot Development in Practice / 機械人實作開發 | Prototype architecture, bill of materials and risk notes / 原型架構、物料清單及風險記錄 | Not started | — | — |
+| 15 | 2026-09-19 | 3 | MAEG4050 Modern Control Systems Analysis and Design / 現代控制系統分析與設計 | Compare baseline controller with one designed alternative / 比較基準控制器與一種設計方案 | Not started | — | — |
+| 16 | 2026-09-26 | 3 | MAEG3080 Fundamentals of Machine Intelligence; elective exploration / 機器智能基礎及選修探索 | Baseline classifier/agent with documented evaluation / 有評估紀錄的基準模型或代理 | Not started | — | — |
+| 17 | 2026-10-03 | 3 | MAEG5080 Smart Materials and Structures; ENGG2020 Digital Logic and Systems / 智能材料與結構、數碼邏輯 | Finite-state specification and truth-table/test evidence / 有限狀態規格及真值表或測試證據 | Not started | — | — |
+| 18 | 2026-10-10 | 3 | ENGG5402/5403/5404: advanced robotics, linear systems, MEMS / 進階機械人、線性系統、微機電 | Compare one advanced method with the bootcamp baseline / 將一種進階方法與基準比較 | Not started | — | — |
+| 19 | 2026-10-17 | 4 | MAEG4998 Final Year Project I: project framing / 專題一：界定問題 | One-page problem statement, requirements and success metric / 一頁問題陳述、需求及成功指標 | Not started | — | — |
+| 20 | 2026-10-24 | 4 | MAEG4010/4020: computer-integrated manufacturing and finite-element analysis / 電腦整合製造、有限元素分析 | CAD-to-build plan or mesh/convergence note / CAD 製作方案或網格收斂記錄 | Not started | — | — |
+| 21 | 2026-10-31 | 4 | Elective choice and system integration / 選修取捨與系統整合 | Interface test across at least two subsystems / 至少兩子系統的介面測試 | Not started | — | — |
+| 22 | 2026-11-07 | 4 | Optional AI/LLM agent integration, with bounded role / 可選 AI/LLM 代理整合及權限界定 | Reproducible comparison against a non-AI baseline / 與非 AI 基準的可重現比較 | Not started | — | — |
+| 23 | 2026-11-14 | 4 | Documentation, portfolio and verification / 文件、作品集與驗證 | Setup instructions, test log and concise design rationale / 安裝說明、測試記錄及設計理由 | Not started | — | — |
+| 24 | 2026-11-21 | 4 | MAEG4999 Final Year Project II: final demo and review / 專題二：最終示範與檢視 | Demonstration, results, limitations and archived release / 示範、結果、限制及封存版本 | Not started | — | — |
 
-### Week 1 (2026-06-13) — Not started yet
-*Add notes after this weekend*
+課程代碼與課名按 CUHK MAEG 官方課程資料核對；個別學年適用版本和畢業要求仍以該學年官方手冊為準。[1] [2] Bootcamp 週次是自學編排，不能替代課程註冊、學分或正式評核。
 
-### Week 2 (2026-06-20)
-*...*
+## Milestones / 階段里程碑
 
-## 🎓 Milestones
+- [ ] **Week 6 · 2026-07-18:** Foundation review passed; calculations show units and assumptions. / 基礎檢查通過，計算列明單位與假設。
+- [ ] **Week 12 · 2026-08-29:** Control/mechatronics checkpoint; system model and state-machine tests saved. / 控制與機電檢查點，保存系統模型及狀態機測試。
+- [ ] **Week 18 · 2026-10-10:** Robotics checkpoint; kinematic or advanced-method result reproduced. / 機械人檢查點，重現運動學或進階方法結果。
+- [ ] **Week 24 · 2026-11-21:** Project demonstration and handover materials archived. / 專題示範與交接材料封存。
 
-- [ ] Week 6 (2026-07-18): End of Phase 1 — Foundation solid
-- [ ] Week 12 (2026-08-29): End of Phase 2 — Control + Mechatronics complete
-- [ ] Week 18 (2026-10-10): End of Phase 3 — Robotics + AI ready
-- [ ] Week 24 (2026-11-21): All 74 courses studied + FYP demo
+## Coverage checklist / 學習範圍檢查
 
-**Last Updated:** 2026-06-08
+| Learning strand / 學習主線 | Where covered / 週次 | Evidence to retain / 保存證據 | Check |
+|---|---|---|---|
+| Mathematics and programming / 數學與程式 | 1–2, 6 | Executable notebooks, checked units / 可執行筆記本、單位檢查 | [ ] |
+| Mechanics, materials and thermal sciences / 力學、材料與熱科學 | 2–6, 8–9 | Derivations, assumptions, plots / 推導、假設、圖表 | [ ] |
+| Electrical, control and mechatronics / 電氣、控制與機電 | 5, 7, 10–12, 15, 17 | Circuit/model files, controller tests / 電路或模型、控制器測試 | [ ] |
+| Design, manufacturing and analysis / 設計、製造與分析 | 2, 8, 14, 20–21 | CAD, process choice, build/test record / CAD、製程取捨、製作測試紀錄 | [ ] |
+| Robotics and intelligent systems / 機械人與智能系統 | 13–18, 21–22 | Kinematics, evaluation and baseline comparison / 運動學、評估及基準比較 | [ ] |
+| Research and communication / 研究與溝通 | 12, 19, 23–24 | Proposal, citations, demo and release notes / 提案、引用、示範及版本說明 | [ ] |
 
----
+此清單用來檢查 bootcamp 作品是否涵蓋原定主線，不是「修畢 74 科」或 PolyU MSc IRE 學程的學分清單。CUHK 官方資料將 MAEG 課程分列必修、專題和不同選修範疇；學生的正式要求須按適用課程年度查閱。[1] [2]
 
+## Weekly review prompts / 每週檢討問題
 
+每週結束時簡答以下問題，放在對應週次的 Notes 或連結至筆記：
 
-## 📊 Diagrams
+1. What artifact proves the learning outcome? / 哪份作品能證明本週成果？
+2. Which assumption or boundary condition most affects the result? / 哪個假設或邊界條件最影響結果？
+3. What did measurement, simulation or a hand calculation disagree on? / 量測、模擬與手算有何差異？
+4. What is the next smallest test that reduces uncertainty? / 下一個可降低不確定性的最小測試是甚麼？
 
-### Diagram 1: Course Concept Map
+## Five tracker diagrams / 五張追蹤圖
+
+### 1. Bootcamp phase map / 訓練營階段圖
 ```mermaid
-mindmap
-  root((Course))
-    Core
-      Concepts
-    Methods
-      Analytical
-      Numerical
-    Applications
-      Design
-      Analysis
-    Standards
-      SI units
-    Modern
-      ML
-      Open Science
+flowchart LR
+    F1["Weeks 1–6<br/>Foundations"] --> F2["Weeks 7–12<br/>Mechatronics + control"]
+    F2 --> F3["Weeks 13–18<br/>Robotics + advanced methods"]
+    F3 --> F4["Weeks 19–24<br/>Integration + project"]
+    F4 --> E["Evidence archived<br/>成果封存"]
 ```
 
-### Diagram 2: Method Selection
+### 2. Evidence-based weekly closeout / 以證據完成每週工作
 ```mermaid
 flowchart TD
-    A[Problem] --> B{Complexity}
-    B -->|Low| C[Analytical]
-    B -->|Medium| D[Semi-analytical]
-    B -->|High| E[Numerical FEA]
-    C --> F[Verify: Newton 1687]
-    D --> F
-    E --> F
+    S["Study target"] --> A["Solve or build"]
+    A --> T["Test: units, cases, repeatability"]
+    T --> D{"Evidence meets target?"}
+    D -->|Yes| L["Link artifact; mark Done"]
+    D -->|No| N["Record gap and next test"]
+    N --> A
 ```
 
-### Diagram 3: Process Flow
+### 3. Control project learning loop / 控制專題學習循環
 ```mermaid
-graph LR
-    A[Requirements] --> B[Loads]
-    B --> C[Analysis]
-    C --> D[Design]
-    D --> E[Check: standards]
-    E -->|Fail| B
-    E -->|Pass| F[Document]
+flowchart LR
+    R["Requirement"] --> M["Plant and sensor model"]
+    M --> C["Controller design"]
+    C --> X["Simulation or bench test"]
+    X --> Q{"Stable and within limits?"}
+    Q -->|Yes| V["Save parameters and results"]
+    Q -->|No| M
 ```
 
-### Diagram 4: Quality Loop
+### 4. Prototype integration gates / 原型整合關卡
 ```mermaid
-graph TD
-    A[Uncertainty] --> B[Risk level]
-    B -->|Low| C[Deterministic]
-    B -->|Medium| D[Semi-probabilistic]
-    B -->|High| E[Full probabilistic]
-    C --> F[Pass]
-    D --> F
-    E --> F
+stateDiagram-v2
+    [*] --> Requirements
+    Requirements --> SubsystemTests
+    SubsystemTests --> Integration
+    Integration --> DemoReady: interfaces pass
+    Integration --> SubsystemTests: fault found
+    DemoReady --> Handover: tests and docs archived
+    Handover --> [*]
 ```
 
-### Diagram 5: Modern Tools
+### 5. Project evidence chain / 專題證據鏈
 ```mermaid
-graph TD
-    A[Tools] --> B[LaTeX/MathJax]
-    A --> C[Python: NumPy/SciPy]
-    A --> D[Git/GitHub]
-    A --> E[arXiv]
-    A --> F[Standards]
+flowchart TD
+    P["Problem and measurable requirement"] --> D["Design choice and calculation"]
+    D --> I["Implementation: CAD, code, hardware"]
+    I --> T["Test protocol and raw results"]
+    T --> C{"Requirement met?"}
+    C -->|Yes| R["Report result and residual limits"]
+    C -->|No| U["Revise design or requirement with reason"]
+    U --> D
 ```
 
+## References / 參考資料
 
-
-## Key References (袁騰飛式 Research-Based)
-
-| Citation | Year | Contribution |
-|---|---|---|
-| Newton (1687) | 1687 | Foundational contribution |
-| Einstein (1905) | 1905 | Foundational contribution |
-| Bohr (1913) | 1913 | Foundational contribution |
-| Schrödinger (1926) | 1926 | Foundational contribution |
-| Dirac (1928) | 1928 | Foundational contribution |
-| Feynman (1948) | 1948 | Foundational contribution |
-
-| Griffiths | 2018 | Standard textbook |
-| Sakurai | 2017 | Advanced treatment |
-| Ashcroft & Mermin | 1976 | Reference work |
-| Peskin & Schroeder | 1995 | QFT standard |
-| Zee | 2010 | QFT modern |
-
-*Per HKUST Catalog 2025-26; MIT OCW; arXiv.*
-
-
-
-## 中文總結 (Bilingual Summary)
-
-呢個 course 涵蓋咗以下核心概念：
-
-1. **基礎理論** — 由 Newton 1687 嘅 classical mechanics 開始，建立物理學嘅 foundation
-2. **核心方程式** — 全部 S.I. units 表達，跟 HKUST Catalog 2025-26 標準
-3. **實驗方法** — 從 Galileo 嘅 idealization 到 modern particle accelerators
-4. **應用領域** — 從 cosmology 到 condensed matter，到 quantum computing
-5. **前沿研究** — topological materials, gravitational waves, dark matter
-
-呢個 self-study 嘅重點係：唔好死背 equation，要理解每個 equation 背後嘅 physical intuition 同 experimental evidence。
-
-**Key insight:** 識 derive 個 equation 嘅人永遠贏過識背個 equation 嘅人。
-
-**English summary:** This course covers the 5 mental models that distinguish a deep understanding from surface knowledge. The key is not memorization but derivation — every equation should be derivable from first principles. We use S.I. units throughout, with primary sources from HKUST Catalog 2025-26, MIT OCW, and arXiv preprints.
-
-### Career Pathways
-
-- 學術：PhD → postdoc → faculty
-- 工業：tech companies (Google, IBM, Microsoft)
-- 政府：national labs (Argonne, Fermilab)
-- 教育：high school, university
-- 創業：deep tech, quantum computing
-
-**Engineering implication:** 物理學嘅 training 提供 rigorous problem-solving skills，applicable 喺任何 STEM 領域。
-
-
-
-## Extended Notes (袁騰飛式)
-
-### Historical Context
-
-呢個 course 嘅 conceptual framework 由 17 世紀開始建立。Newton 1687 喺 *Principia Mathematica* 奠定 classical mechanics 嘅 foundation，奠定咗後 300 年 physics 嘅 trajectory。Maxwell 1865 unify 電同磁，預言 EM waves 存在，速度 $c$ 同 light speed 相同。Einstein 1905 嘅 special relativity 同 photoelectric effect 推翻 classical worldview。Schrödinger 1926 嘅 wave equation 開創 quantum mechanics。
-
-### Modern Applications
-
-- **Quantum computing**: 利用 superposition 同 entanglement 做 parallel computation
-- **Gravitational wave detection**: LIGO 2015 first detection (GW150914)
-- **Particle physics**: Higgs boson 2012 discovery (ATLAS + CMS @ LHC)
-- **Cosmology**: dark matter 佔宇宙 27%, dark energy 68%
-- **Condensed matter**: topological materials, high-Tc superconductors
-
-### Experimental Methods
-
-- **Accelerator**: LHC (CERN) - 27 km ring, 13 TeV center-of-mass
-- **Detector**: ATLAS, CMS - 100M electronic channels
-- **Telescope**: JWST, Event Horizon Telescope
-- **Microscope**: STM, AFM - atomic resolution
-- **Interferometer**: LIGO - 10⁻²¹ strain sensitivity
-
-### Computational Tools
-
-- Python: NumPy, SciPy, SymPy, Matplotlib
-- Wolfram Mathematica
-- LaTeX: scientific typesetting
-- Git/GitHub: version control
-- Jupyter: interactive notebooks
-
-### Self-Study Path
-
-1. Read textbook chapter (Griffiths 2018, Sakurai 2017)
-2. Watch MIT OCW lectures (8.04, 8.05, 8.06)
-3. Solve problem sets (MIT OCW archive)
-4. Implement numerical solutions in Python
-5. Compare with analytical results
-6. Write up solutions in LaTeX
-
-**Goal:** 識 derive 唔識 memorize，識 understand 唔識 recall。
-
-
-
-## 深度解析 (Detailed Analysis 中文)
-
-呢個 section 提供更深入嘅中文 explanation，幫助理解 core concepts。
-
-### 概念拆解
-
-**核心心智模型嘅本質**：
-- 每一個心智模型都係一個 high-level framework
-- 用嚟 organize lower-level facts 同 observations
-- 識 derive 個 model 嘅人永遠強過識背個 model 嘅人
-
-**根本分歧嘅意義**：
-- 唔係邊個啱邊個錯嘅問題
-- 係點樣從唔同角度理解同一現象
-- 真正 expert 識欣賞唔同 paradigm 嘅 strengths 同 limitations
-
-**深度問題嘅目的**：
-- 唔係考你識唔識答案
-- 係考你識唔識 derive 個答案
-- 識 derive = 真正理解，識背 = 表面理解
-
-### 學習方法論
-
-1. **由 primary source 開始** — 唔好睇二手 summary
-2. **主動 derive** — 唔好睇 solution 先
-3. **比較 multiple approaches** — 唔好只識一種方法
-4. **應用到新 case** — 唔好只識原 case
-5. **教別人** — 教人嘅過程就係最深入嘅學習
-
-### 中英對照嘅重要性
-
-香港嘅 dual-language environment 提供獨特嘅 cognitive advantage：
-- 兩種語言 activate 兩套 cognitive networks
-- 中英對照加深 semantic understanding
-- 用母語思考，foreign language 表達 — 兩個 capability 都重要
-
-**Key insight:** 真正 expert 唔係一個 language 嘅奴隸，係 thought 嘅主人。
-
-
-
-## Equation Reference (S.I. units)
-
-$$F = ma \quad (\text{Newton 2nd law, Newton 1687})$$
-
-$$W = Fd = \Delta KE \quad (\text{work-energy theorem})$$
-
-$$p = mv \quad (\text{momentum, Newton 1687})$$
-
-$$KE = \frac{1}{2}mv^2 \quad (\text{kinetic energy})$$
-
-$$PE = mgh \quad (\text{gravitational PE})$$
-
-$$F = -kx \quad (\text{Hooke's law, Hooke 1678})$$
-
-$$\omega = 2\pi f = \sqrt{k/m} \quad (\text{angular frequency})$$
-
-$$T = 2\pi\sqrt{m/k} \quad (\text{period of SHM})$$
-
-$$\Delta S \geq 0 \quad (\text{2nd law, Clausius 1865})$$
-
-$$\Delta U = Q - W \quad (\text{1st law, Joule 1840})$$
-
-$$PV = nRT \quad (\text{ideal gas, Clapeyron 1834})$$
-
-$$\nabla \cdot \mathbf{E} = \rho/\epsilon_0 \quad (\text{Gauss, Maxwell 1865})$$
-
-$$\nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0\epsilon_0 \frac{\partial \mathbf{E}}{\partial t} \quad (\text{Ampère-Maxwell})$$
-
-$$c = 1/\sqrt{\mu_0\epsilon_0} = 2.998 \times 10^8\,\text{m/s}$$
-
-$$E = h\nu = hc/\lambda \quad (\text{photon energy, Planck 1901})$$
-
-$$\lambda = h/p \quad (\text{de Broglie 1924})$$
-
-$$i\hbar\frac{\partial}{\partial t}|\psi\rangle = \hat{H}|\psi\rangle \quad (\text{Schrödinger 1926})$$
-
-$$\Delta x \Delta p \geq \hbar/2 \quad (\text{Heisenberg 1927})$$
-
-$$E = mc^2 \quad (\text{Einstein 1905})$$
-
-$$E^2 = (pc)^2 + (mc^2)^2 \quad (\text{relativistic energy-momentum})$$
-
-$$ds^2 = -c^2 dt^2 + dx^2 + dy^2 + dz^2 \quad (\text{Minkowski, Einstein 1905})$$
-
-$$R_{\mu\nu} - \frac{1}{2}Rg_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu} \quad (\text{Einstein 1915})$$
-
-*Per Newton 1687, Maxwell 1865, Planck 1901, Einstein 1905/1915, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Dirac 1928.*
-
-
-
-## Self-Test Solutions (Bilingual)
-
-1. **Derive Newton's 2nd law from conservation of momentum**
-   $F = \frac{dp}{dt} = \frac{d(mv)}{dt} = m\frac{dv}{dt} = ma$ (Newton 1687)
-   
-2. **Calculate kinetic energy of 1 kg object at 10 m/s**
-   $KE = \frac{1}{2}(1)(10)^2 = 50\,\text{J}$ — verify with $W = Fd$
-   
-3. **Find period of 1 m pendulum on Earth**
-   $T = 2\pi\sqrt{L/g} = 2\pi\sqrt{1/9.81} = 2.006\,\text{s}$
-   
-4. **Compute photon energy of 500 nm green light**
-   $E = hc/\lambda = (6.626\times10^{-34})(2.998\times10^8)/(500\times10^{-9}) = 3.97\times10^{-19}\,\text{J} \approx 2.48\,\text{eV}$
-   
-5. **Find de Broglie wavelength of electron at 100 eV**
-   $p = \sqrt{2mKE} = \sqrt{2(9.11\times10^{-31})(100)(1.6\times10^{-19})} = 5.4\times10^{-24}\,\text{kg·m/s}$
-   $\lambda = h/p = 1.23\times10^{-10}\,\text{m} = 0.123\,\text{nm}$ — X-ray regime
-   
-6. **Compute time dilation for 0.5c spacecraft**
-   $\gamma = 1/\sqrt{1-0.25} = 1.155$ — 1 year on ship = 1.155 years on Earth
-   
-7. **Find Schwarzschild radius of Sun (M=2×10³⁰ kg)**
-   $r_s = 2GM/c^2 = 2(6.67\times10^{-11})(2\times10^{30})/(2.998\times10^8)^2 = 2.95\,\text{km}$
-   
-8. **Calculate ground state energy of H atom (Bohr model)**
-   $E_1 = -13.6\,\text{eV}$ (Bohr 1913) — matches Rydberg formula
-   
-9. **Find de Broglie wavelength of baseball (m=0.145 kg, v=40 m/s)**
-   $\lambda = h/(mv) = 6.626\times10^{-34}/(0.145 \times 40) = 1.14\times10^{-34}\,\text{m}$
-   — far too small to detect, classical regime
-   
-10. **Compute wavefunction normalization for 1D infinite square well**
-    $\int_0^L |\psi_n(x)|^2 dx = 1$ requires $\psi_n = \sqrt{2/L}\sin(n\pi x/L)$
-
-*Per Newton 1687, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Einstein 1905/1915.*
-
-
-
-## Additional Practice Problems
-
-### Set 1: Classical Mechanics
-
-1. A 2 kg object moves at 5 m/s. Find its kinetic energy and momentum.
-   - $KE = \frac{1}{2}(2)(25) = 25\,\text{J}$
-   - $p = 2 \times 5 = 10\,\text{kg·m/s}$
-
-2. A spring with k=200 N/m is compressed 0.1 m. Find stored energy.
-   - $U = \frac{1}{2}(200)(0.1)^2 = 1\,\text{J}$
-
-3. A pendulum of length 0.5 m oscillates. Find its period.
-   - $T = 2\pi\sqrt{0.5/9.81} = 1.42\,\text{s}$
-
-4. A 1000 kg car at 20 m/s brakes to 0 in 5 s. Find braking force.
-   - $a = \Delta v/t = 20/5 = 4\,\text{m/s}^2$
-   - $F = ma = 1000 \times 4 = 4000\,\text{N}$
-
-5. A satellite orbits at 10000 km from Earth's center. Find orbital speed.
-   - $v = \sqrt{GM/r} = \sqrt{(6.67\times10^{-11})(5.97\times10^{24})/(10^7)} = 6.3\,\text{km/s}$
-
-### Set 2: Electromagnetism
-
-6. Find the electric field at 0.1 m from a 1 μC charge.
-   - $E = kQ/r^2 = (8.99\times10^9)(10^{-6})/(0.01) = 8.99\times10^5\,\text{N/C}$
-
-7. Find the magnetic field at 0.05 m from a 1 A wire.
-   - $B = \mu_0 I/(2\pi r) = (4\pi\times10^{-7})(1)/(2\pi \times 0.05) = 4\times10^{-6}\,\text{T}$
-
-8. Find the force between two 1 C charges separated by 1 m.
-   - $F = kQ^2/r^2 = 8.99\times10^9\,\text{N}$
-
-9. Find the resistance of a 1 mm² copper wire 100 m long.
-   - $R = \rho L/A = (1.68\times10^{-8})(100)/(10^{-6}) = 1.68\,\Omega$
-
-10. Find the energy stored in a 100 μF capacitor charged to 12 V.
-    - $U = \frac{1}{2}CV^2 = \frac{1}{2}(10^{-4})(144) = 7.2\times10^{-3}\,\text{J}$
-
-### Set 3: Quantum Mechanics
-
-11. Find the de Broglie wavelength of a 100 eV electron.
-    - $\lambda = h/\sqrt{2mKE} \approx 0.123\,\text{nm}$
-
-12. Find the energy of a photon with wavelength 500 nm.
-    - $E = hc/\lambda \approx 2.48\,\text{eV}$
-
-13. Find the ground state energy of a particle in a 1 nm box.
-    - $E_1 = h^2/(8mL^2) \approx 0.376\,\text{eV}$ (Griffiths 2018)
-
-14. Find the probability of finding a particle in the first half of an infinite well.
-    - $P = \int_0^{L/2} |\psi|^2 dx = 1/2$ (by symmetry)
-
-15. Find the angular momentum of a 2p electron.
-    - $L = \sqrt{l(l+1)}\hbar = \sqrt{2}\hbar$ (Schrödinger 1926)
-
-*All problems use S.I. units; per Newton 1687, Maxwell 1865, Einstein 1905, Bohr 1913, Schrödinger 1926.*
+[1]: https://www4.mae.cuhk.edu.hk/mechanical-and-automation-engineering/ "CUHK Mechanical and Automation Engineering programme and course descriptions"
+[2]: https://www4.mae.cuhk.edu.hk/wp-content/uploads/2026/10/MAEG_SY_20260916.pdf "CUHK MAEG programme requirements and course list, September 2026"

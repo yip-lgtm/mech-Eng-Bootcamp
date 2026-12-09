@@ -1,17 +1,21 @@
 # 24-Week Bootcamp — Full Course Folder Structure
 
-**Last Updated**: 2026-07-28
+> **文件用途｜Purpose:** 這是 24 週週末自學營的課程地圖與 repo 導覽，不是單科講義，也不是 CUHK 官方課表。四階段、週次與自學順序是本 bootcamp 的編排；CUHK 課程名稱與代碼則以官方 MAEG 2024–25 課程清單為參照。[1] [2]
+>
+> **適用範圍｜Scope:** Mechanical & Automation Engineering foundations、mechanics、design/manufacturing、thermal/fluid sciences、control、robotics、integration/FYP。課程清單可能按學年調整；註冊及畢業要求須以 CUHK 當期 Student Handbook 為準。[1]
 
-```
+## Repo map
+
+```text
 24_Week_Weekend_Bootcamp/
-├── phase1_foundations/                    # Week 1–6
-│   ├── README.md
+├── phase1_foundations/                    # Weeks 1–6: engineering foundations
+│   ├── README.md                           # Phase outcomes, prerequisites, checkpoints
 │   ├── ENGG1110_Programming/
 │   ├── ENGG1120_Linear_Algebra/
 │   ├── ENGG1130_Multivariable_Calculus/
 │   ├── MATH1510_Calculus/
 │   ├── PHYS1110_Engineering_Physics/
-│   ├── MAEG2020_Engineering_Mechanics/     ⭐⭐⭐⭐⭐
+│   ├── MAEG2020_Engineering_Mechanics/
 │   ├── MAEG3010_Mechanics_of_Materials/
 │   ├── MAEG2030_Thermodynamics/
 │   ├── EEEN3030_Engineering_Materials/
@@ -19,36 +23,36 @@
 │   ├── ENGG2720_Complex_Variables/
 │   └── ENGG2740_Differential_Equations/
 │
-├── phase2_mechatronics_control/           # Week 7–12
+├── phase2_mechatronics_control/           # Weeks 7–12: components and control
 │   ├── README.md
-│   ├── MAEG3050_Intro_to_Control_Systems/  ⭐⭐⭐⭐⭐
+│   ├── MAEG3050_Intro_to_Control_Systems/
 │   ├── MAEG3020_Manufacturing_Technology/
 │   ├── MAEG3030_Fluid_Mechanics/
 │   ├── MAEG3040_Mechanical_Design/
 │   ├── MAEG4030_Heat_Transfer/
-│   ├── MAEG4040_Mechatronic_Systems/       ⭐⭐⭐⭐⭐
+│   ├── MAEG4040_Mechatronic_Systems/
 │   ├── MAEG1020_Computational_Design/
 │   ├── MAEG2601_Tech_Society/
 │   └── MAEG2602_Practicum/
 │
-├── phase3_robotics_advanced/              # Week 13–18
+├── phase3_robotics_advanced/              # Weeks 13–18: robotics and advanced methods
 │   ├── README.md
-│   ├── MAEG3060_Intro_to_Robotics/         ⭐⭐⭐⭐⭐
-│   ├── MAEG2050_Robot_Development_in_Practice/ ⭐⭐⭐⭐
-│   ├── MAEG4050_Modern_Control_Systems/    ⭐⭐⭐⭐⭐
+│   ├── MAEG3060_Intro_to_Robotics/
+│   ├── MAEG2050_Robot_Development_in_Practice/
+│   ├── MAEG4050_Modern_Control_Systems/
 │   ├── MAEG3080_Machine_Intelligence/
-│   ├── MAEG5080_Smart_Materials/           ⭐⭐⭐⭐
+│   ├── MAEG5080_Smart_Materials/
 │   ├── ENGG2020_Digital_Logic/
 │   ├── ENGG5404_MEMS/
 │   ├── ENGG5402_Advanced_Robotics/
 │   ├── ENGG5403_Linear_System_Theory/
 │   ├── BMEG3420_Medical_Robotics/
-│   └── Soft_Robotics/                      ⭐⭐⭐⭐⭐ (already has full README)
+│   └── Soft_Robotics/
 │
-├── phase4_integration_fyp/                # Week 19–24
+├── phase4_integration_fyp/                # Weeks 19–24: integration and capstone
 │   ├── README.md
-│   ├── MAEG4998_FYP_I/                     ⭐⭐⭐⭐⭐
-│   ├── MAEG4999_FYP_II/                    ⭐⭐⭐⭐⭐
+│   ├── MAEG4998_FYP_I/
+│   ├── MAEG4999_FYP_II/
 │   ├── MAEG4010_Computer_Integrated_Manufacturing/
 │   ├── MAEG4020_FEA/
 │   ├── MAEG5060_Computational_Intelligence/
@@ -59,382 +63,183 @@
 │   ├── EEEN_Energy_Electives/
 │   └── SEEM_Business_Electives/
 │
-├── demos/                                 # Shared simulations
-├── skill/                                 # OpenClaw cron skills
-├── builds/                                # Physical builds
-└── progress.md
+├── demos/                                 # Shared simulations and demo notes
+├── skill/                                 # OpenClaw cron skills used by this repo
+├── builds/                                # Physical builds, BOMs, test records
+└── progress.md                            # Weekly completion and evidence log
 ```
 
----
+**路徑名稱與官方課名的差別｜Folder labels vs. catalog titles:** 資料夾名稱沿用 repo 現有慣例，便於穩定連結；它們未必逐字等同課程目錄正式名稱。比如 MAEG3050 的官方課名是 *Introduction to Control Systems*，MAEG3060 是 *Introduction to Robotics*，MAEG4040 是 *Mechatronic Systems*。MAEG4050 是 *Modern Control Systems Analysis and Design*。ENGG5405 是 *Theory of Engineering Design*。[1] 個別資料夾 README 應在首頁列出正式課名、課程清單適用年度與本地資料夾別名。
 
-## How each course folder should look
+## 24-week study map
 
-```
+此順序用先備知識銜接做安排；不代表 CUHK 官方授課學期、學分或先修要求。每週完成一個可檢視的產出，放入對應課程的 `exercises/`、`code/` 或 `builds/`，並在 `progress.md` 留下檔案連結。
+
+| Week | Study focus | Repo destinations | Weekend evidence |
+|---:|---|---|---|
+| 1 | Python/C++ basics, version control, engineering units | `ENGG1110_Programming/` | 經測試的單位轉換與向量計算程式 |
+| 2 | Calculus, vectors and linear algebra | `MATH1510_Calculus/`, `ENGG1120_Linear_Algebra/` | 微分、矩陣解線性方程的 notebook |
+| 3 | Multivariable calculus and differential equations | `ENGG1130_Multivariable_Calculus/`, `ENGG2740_Differential_Equations/` | 一個二階系統的解析解與數值解比較 |
+| 4 | Engineering physics and free-body diagrams | `PHYS1110_Engineering_Physics/`, `MAEG2020_Engineering_Mechanics/` | 靜力平衡題組，標出座標、力與單位 |
+| 5 | Particle/rigid-body kinematics and dynamics | `MAEG2020_Engineering_Mechanics/` | 剛體運動分析與可重現解題 |
+| 6 | Stress, strain, materials and failure modes | `MAEG3010_Mechanics_of_Materials/`, `EEEN3030_Engineering_Materials/` | 拉伸/彎曲計算與材料選擇備忘錄 |
+| 7 | First and second laws, thermodynamic cycles | `MAEG2030_Thermodynamics/` | 控制體能量平衡與狀態圖 |
+| 8 | Circuits, sensors and actuators | `ELEG2202_Electric_Circuits/`, `ENGG2020_Digital_Logic/` | 感測器讀值及電路計算測試 |
+| 9 | Manufacturing processes and process selection | `MAEG3020_Manufacturing_Technology/` | 按材料、尺寸、公差及產量比較製程 |
+| 10 | Mechanical design, loads and constraints | `MAEG3040_Mechanical_Design/`, `MAEG1020_Computational_Design/` | 一個有尺寸、載荷與製造約束的 CAD 設計 |
+| 11 | Fluid statics, conservation laws and flow | `MAEG3030_Fluid_Mechanics/` | 壓降或管流模型，列明假設及單位 |
+| 12 | Heat conduction, convection and radiation | `MAEG4030_Heat_Transfer/` | 熱阻網路及一個簡單數值驗算 |
+| 13 | Feedback, transfer functions and stability | `MAEG3050_Intro_to_Control_Systems/` | 建立模型並以階躍響應量測超越量 |
+| 14 | Sensors, actuators, embedded logic and integration | `MAEG4040_Mechatronic_Systems/`, `ENGG2020_Digital_Logic/` | 感測—控制—致動方塊圖與介面測試 |
+| 15 | Robot frames, forward kinematics and workspace | `MAEG3060_Intro_to_Robotics/` | 2-link manipulator FK 程式與工作空間圖 |
+| 16 | Inverse kinematics, Jacobian and trajectory | `MAEG3060_Intro_to_Robotics/` | 可行/不可行目標點測試和軌跡圖 |
+| 17 | Robot prototyping and system testing | `MAEG2050_Robot_Development_in_Practice/`, `builds/` | 機構原型、BOM、風險清單與測試紀錄 |
+| 18 | Modern control, state-space and estimation | `MAEG4050_Modern_Control_Systems/`, `ENGG5403_Linear_System_Theory/` | 狀態空間模型與閉迴路模擬 |
+| 19 | FEA workflow, mesh and verification | `MAEG4020_FEA/` | 網格敏感度比較及手算基準解 |
+| 20 | Design for manufacture and integrated production | `MAEG4010_Computer_Integrated_Manufacturing/` | 製造流程圖及追溯需求表 |
+| 21 | Machine intelligence or nonlinear control elective | `MAEG3080_Machine_Intelligence/` or `MAEG5070_Nonlinear_Control/` | 選一條進階路徑並提交可重現實驗 |
+| 22 | Robotics specialization / smart materials | `ENGG5402_Advanced_Robotics/`, `MAEG5080_Smart_Materials/`, `Soft_Robotics/` | 專題設計審查：需求、方案與取捨 |
+| 23 | FYP scoping and proposal | `MAEG4998_FYP_I/` | 問題陳述、文獻矩陣、方法、里程碑 |
+| 24 | Integration review and final demonstration | `MAEG4998_FYP_I/`, `MAEG4999_FYP_II/`, `builds/` | 可重現 demo、驗收結果、技術報告與口頭簡報 |
+
+**先備關係｜Prerequisite logic:** 數學與程式支援建模和模擬；靜力學、動力學與材料支援機械設計；電路、控制與製造支援機電系統；機器人、控制及驗證方法匯入整合專題。MIT OCW 的工程動力學課程也將運動學、力—動量、功—能、Lagrange 方程、線性化與振動列為相連主題。[3] CUHK 的 MAE 課程概覽則涵蓋 mechanics/materials、thermodynamics、control、manufacturing、electronics，並列出 robotics、mechatronics 等進階領域。[2]
+
+## Course folder contract
+
+每個課程目錄使用相同的可維護骨架。`README.md` 是課程導覽和學習成果，不應只貼教科書摘要。若該目錄已是完整 Deep Study 課程指南，依 repo README 使用 5MM/3DG/10Q/5DD/10SL/5MR；本索引文件本身不套用單科講義格式。
+
+```text
 MAEGXXXX_Course_Name/
-├── README.md          # Required: 5 Mental Models + 3 Disagreements + 10 Deep Questions
-├── notes.md           # Detailed study notes
-├── exercises/         # Practice problems
-└── code/              # Related Python / Arduino / simulation
+├── README.md          # Scope, outcomes, prerequisites, sources, study route
+├── notes.md           # Derived notes with units and assumptions
+├── exercises/         # Problems, solutions, rubrics and test data
+└── code/              # Runnable Python / Arduino / simulation files
 ```
 
----
+課程 README 最少說明：正式課名和官方目錄年份、學習目標、先備知識、關鍵方程及 SI 單位、練習或實作入口、引用來源、完成判準。若包含程式，記下 Python/套件版本與執行指令；結果要能由原始輸入重現。設計與實驗記錄須附上假設、儀器或模型設定、誤差/不確定度，以及安全注意事項。
 
-## Recommended Fill Order (Star Courses First)
+## Learning outcomes and progress evidence
 
-1. **MAEG2020** Engineering Mechanics (Phase 1) — foundation of kinematics
-2. **MAEG3050** Intro to Control Systems (Phase 2) — PID foundation
-3. **MAEG4040** Mechatronic Systems (Phase 2) — system integration
-4. **MAEG3060** Intro to Robotics (Phase 3) — DH, FK, IK
-5. **MAEG4050** Modern Control Systems (Phase 3)
-6. **Soft_Robotics** (Phase 3) — already complete
-7. **MAEG5080** Smart Materials (Phase 3)
-8. **MAEG4998 / 4999** FYP (Phase 4)
+24 週結束時，學習者應能：
 
----
+1. 用數學、科學和工程原理建立並求解機械工程問題，檢查維度與邊界條件。
+2. 從需求出發提出設計，說明安全、製造、成本、環境或使用限制如何影響方案。
+3. 建立至少一個力學、熱流、控制或機器人模型，並比較分析解、數值解或量測結果。
+4. 製作可追溯的計算、程式、測試紀錄和技術說明，讓他人可重現結果。
+5. 在小組專題中分工、溝通、規劃測試並按驗收條件完成交付。
 
+這些成果與 ABET 工程教育 2025–26 學生成果的問題解決、設計、溝通、專業責任、團隊、實驗與持續學習能力相呼應；ABET 對課程的規定是成果與內容領域，而不是指定此處的週程或單一課程清單。[4]
 
+`progress.md` 每週記錄日期、完成課程、交付物相對路徑、測試/驗收結果、阻礙與下一步。完成不以觀看影片或閱讀頁數判定，而以可檢查的解題、程式、設計或實驗證據判定。
 
-## 📊 Diagrams
+## Recommended fill order
 
-### Diagram 1: Course Concept Map
+先補足能解鎖最多後續工作的核心課程，再擴展選修。CUHK 2024–25 清單中，MAEG2020、MAEG2030、MAEG3010、MAEG3020、MAEG3030、MAEG3040、MAEG3050 與 MAEG4030 列在 major required courses；MAEG3060、MAEG4040、MAEG4050 等則列於選修清單，不能把「bootcamp 優先次序」誤當成官方必修分類。[1]
+
+1. `MAEG2020_Engineering_Mechanics/` — 靜力與動力學基礎。
+2. `MAEG3010_Mechanics_of_Materials/` 和 `EEEN3030_Engineering_Materials/` — 強度、變形與材料選擇。
+3. `MAEG2030_Thermodynamics/`、`MAEG3030_Fluid_Mechanics/`、`MAEG4030_Heat_Transfer/` — 熱流分析。
+4. `MAEG3040_Mechanical_Design/`、`MAEG3020_Manufacturing_Technology/`、`MAEG1020_Computational_Design/` — 設計落地與製造。
+5. `ELEG2202_Electric_Circuits/`、`MAEG3050_Intro_to_Control_Systems/`、`MAEG4040_Mechatronic_Systems/` — 機電控制整合。
+6. `MAEG3060_Intro_to_Robotics/`、`MAEG4050_Modern_Control_Systems/` — 機器人與進階控制。
+7. `MAEG4020_FEA/` 和 `MAEG4998_FYP_I/`、`MAEG4999_FYP_II/` — 驗證分析、研究及整合交付。
+8. 按興趣選修 `Soft_Robotics/`、`ENGG5402_Advanced_Robotics/`、`MAEG5080_Smart_Materials/` 或專題需要的其他課程。`Soft_Robotics/` 是本 repo 的擴展主題路徑，不宣稱為該官方清單中的同名課程。
+
+## Design choices and useful disagreements
+
+不同方法的分歧會改變解題、驗證或取捨，不是互斥的信仰。每個課程資料夾應用具體例子比較其適用範圍。
+
+- **Newton–Euler vs. Lagrange mechanics:** Newton–Euler 形式直接呈現力和反力，便於自由體圖與支承力分析；Lagrange 形式以能量及廣義座標處理多自由度約束較精簡。兩者描述同一物理系統，可用相同模型交叉驗證。[3]
+- **解析模型 vs. numerical simulation:** 解析式能揭示尺度與參數關係；數值模型能處理幾何、邊界和非線性複雜度。數值精度不會自動證明模型正確，必須用守恆、極限情形、網格/時間步收斂或獨立基準解檢查。
+- **性能最佳化 vs. 可製造/安全設計:** 輕量化或高頻寬可能與成本、耐久、維護、安全及製程能力衝突。設計記錄應寫出需求權重、限制、失效模式和取捨，而非只報單一最佳數字。[4]
+
+## Questions that guide the map
+
+1. 如何用單位與量級檢查找出錯誤的模型或計算？
+2. 自由體圖中的力與力矩如何轉成平衡方程？
+3. 何時能用剛體近似，何時必須考慮變形？
+4. 能量法何時比逐項列力更有效？
+5. 材料的強度、剛度、韌性與可製造性如何共同影響選擇？
+6. 熱力學控制體的能量收支如何與流體質量/動量守恆相接？
+7. 控制器在模型誤差、飽和與延遲下會如何改變穩定性和性能？
+8. 機器人座標轉換、Jacobian 與奇異點如何限制可達運動？
+9. 有限元素結果應用哪些獨立檢查建立可信度？
+10. 專題如何將需求、風險、測試、數據與結論串成可重現的證據鏈？
+
+## Five bootcamp-specific maps
+
+### 1. Learning dependency map
+
 ```mermaid
-mindmap
-  root((Course))
-    Core
-      Concepts
-    Methods
-      Analytical
-      Numerical
-    Applications
-      Design
-      Analysis
-    Standards
-      SI units
-    Modern
-      ML
-      Open Science
+flowchart LR
+    M[Math and programming] --> F[Engineering foundations]
+    F --> S[Mechanics and materials]
+    S --> D[Mechanical design and manufacturing]
+    F --> T[Thermal and fluid sciences]
+    D --> E[Electronics and control]
+    T --> E
+    E --> R[Robotics and mechatronics]
+    R --> C[Integrated project and FYP]
+    D --> C
+    T --> C
 ```
 
-### Diagram 2: Method Selection
+### 2. Four-phase weekend sequence
+
 ```mermaid
 flowchart TD
-    A[Problem] --> B{Complexity}
-    B -->|Low| C[Analytical]
-    B -->|Medium| D[Semi-analytical]
-    B -->|High| E[Numerical FEA]
-    C --> F[Verify: Newton 1687]
-    D --> F
+    P1[Weeks 1-6<br/>Foundations] --> G1{Model and solve a baseline problem}
+    G1 --> P2[Weeks 7-12<br/>Mechatronics and control]
+    P2 --> G2{Test a designed subsystem}
+    G2 --> P3[Weeks 13-18<br/>Robotics and advanced methods]
+    P3 --> G3{Demonstrate an integrated prototype}
+    G3 --> P4[Weeks 19-24<br/>Integration and FYP]
+    P4 --> G4[Reproducible final evidence package]
+```
+
+### 3. Course folder information flow
+
+```mermaid
+flowchart LR
+    A[Official course identity and scope] --> B[README outcomes and prerequisites]
+    B --> C[notes: assumptions, derivations, units]
+    B --> D[exercises: problem and rubric]
+    C --> E[code: executable model]
+    D --> F[solution and validation]
     E --> F
+    F --> G[progress log: evidence and next step]
 ```
 
-### Diagram 3: Process Flow
+### 4. Model validation loop
+
 ```mermaid
-graph LR
-    A[Requirements] --> B[Loads]
-    B --> C[Analysis]
-    C --> D[Design]
-    D --> E[Check: standards]
-    E -->|Fail| B
-    E -->|Pass| F[Document]
+flowchart TD
+    A[Define engineering question] --> B[State assumptions and units]
+    B --> C[Build analytical or numerical model]
+    C --> D[Check dimensions and limiting cases]
+    D --> E{Independent evidence agrees?}
+    E -->|No| F[Inspect assumptions, inputs, discretization]
+    F --> C
+    E -->|Yes| G[Record uncertainty and domain of validity]
+    G --> H[Use result in design decision]
 ```
 
-### Diagram 4: Quality Loop
+### 5. Capstone delivery and review gates
+
 ```mermaid
-graph TD
-    A[Uncertainty] --> B[Risk level]
-    B -->|Low| C[Deterministic]
-    B -->|Medium| D[Semi-probabilistic]
-    B -->|High| E[Full probabilistic]
-    C --> F[Pass]
-    D --> F
-    E --> F
+flowchart LR
+    R[Requirements and constraints] --> H[Hazards and risk review]
+    H --> A[Concept and analysis]
+    A --> P[Prototype or simulation]
+    P --> V[Verification against acceptance tests]
+    V --> D{All critical tests pass?}
+    D -->|No| A
+    D -->|Yes| X[Report, demo, data and reproducibility bundle]
 ```
 
-### Diagram 5: Modern Tools
-```mermaid
-graph TD
-    A[Tools] --> B[LaTeX/MathJax]
-    A --> C[Python: NumPy/SciPy]
-    A --> D[Git/GitHub]
-    A --> E[arXiv]
-    A --> F[Standards]
-```
-
-
-
-## Key References (袁騰飛式 Research-Based)
-
-| Citation | Year | Contribution |
-|---|---|---|
-| Newton (1687) | 1687 | Foundational contribution |
-| Einstein (1905) | 1905 | Foundational contribution |
-| Bohr (1913) | 1913 | Foundational contribution |
-| Schrödinger (1926) | 1926 | Foundational contribution |
-| Dirac (1928) | 1928 | Foundational contribution |
-| Feynman (1948) | 1948 | Foundational contribution |
-
-| Griffiths | 2018 | Standard textbook |
-| Sakurai | 2017 | Advanced treatment |
-| Ashcroft & Mermin | 1976 | Reference work |
-| Peskin & Schroeder | 1995 | QFT standard |
-| Zee | 2010 | QFT modern |
-
-*Per HKUST Catalog 2025-26; MIT OCW; arXiv.*
-
-
-
-## 中文總結 (Bilingual Summary)
-
-呢個 course 涵蓋咗以下核心概念：
-
-1. **基礎理論** — 由 Newton 1687 嘅 classical mechanics 開始，建立物理學嘅 foundation
-2. **核心方程式** — 全部 S.I. units 表達，跟 HKUST Catalog 2025-26 標準
-3. **實驗方法** — 從 Galileo 嘅 idealization 到 modern particle accelerators
-4. **應用領域** — 從 cosmology 到 condensed matter，到 quantum computing
-5. **前沿研究** — topological materials, gravitational waves, dark matter
-
-呢個 self-study 嘅重點係：唔好死背 equation，要理解每個 equation 背後嘅 physical intuition 同 experimental evidence。
-
-**Key insight:** 識 derive 個 equation 嘅人永遠贏過識背個 equation 嘅人。
-
-**English summary:** This course covers the 5 mental models that distinguish a deep understanding from surface knowledge. The key is not memorization but derivation — every equation should be derivable from first principles. We use S.I. units throughout, with primary sources from HKUST Catalog 2025-26, MIT OCW, and arXiv preprints.
-
-### Career Pathways
-
-- 學術：PhD → postdoc → faculty
-- 工業：tech companies (Google, IBM, Microsoft)
-- 政府：national labs (Argonne, Fermilab)
-- 教育：high school, university
-- 創業：deep tech, quantum computing
-
-**Engineering implication:** 物理學嘅 training 提供 rigorous problem-solving skills，applicable 喺任何 STEM 領域。
-
-
-
-## Extended Notes (袁騰飛式)
-
-### Historical Context
-
-呢個 course 嘅 conceptual framework 由 17 世紀開始建立。Newton 1687 喺 *Principia Mathematica* 奠定 classical mechanics 嘅 foundation，奠定咗後 300 年 physics 嘅 trajectory。Maxwell 1865 unify 電同磁，預言 EM waves 存在，速度 $c$ 同 light speed 相同。Einstein 1905 嘅 special relativity 同 photoelectric effect 推翻 classical worldview。Schrödinger 1926 嘅 wave equation 開創 quantum mechanics。
-
-### Modern Applications
-
-- **Quantum computing**: 利用 superposition 同 entanglement 做 parallel computation
-- **Gravitational wave detection**: LIGO 2015 first detection (GW150914)
-- **Particle physics**: Higgs boson 2012 discovery (ATLAS + CMS @ LHC)
-- **Cosmology**: dark matter 佔宇宙 27%, dark energy 68%
-- **Condensed matter**: topological materials, high-Tc superconductors
-
-### Experimental Methods
-
-- **Accelerator**: LHC (CERN) - 27 km ring, 13 TeV center-of-mass
-- **Detector**: ATLAS, CMS - 100M electronic channels
-- **Telescope**: JWST, Event Horizon Telescope
-- **Microscope**: STM, AFM - atomic resolution
-- **Interferometer**: LIGO - 10⁻²¹ strain sensitivity
-
-### Computational Tools
-
-- Python: NumPy, SciPy, SymPy, Matplotlib
-- Wolfram Mathematica
-- LaTeX: scientific typesetting
-- Git/GitHub: version control
-- Jupyter: interactive notebooks
-
-### Self-Study Path
-
-1. Read textbook chapter (Griffiths 2018, Sakurai 2017)
-2. Watch MIT OCW lectures (8.04, 8.05, 8.06)
-3. Solve problem sets (MIT OCW archive)
-4. Implement numerical solutions in Python
-5. Compare with analytical results
-6. Write up solutions in LaTeX
-
-**Goal:** 識 derive 唔識 memorize，識 understand 唔識 recall。
-
-
-
-## 深度解析 (Detailed Analysis 中文)
-
-呢個 section 提供更深入嘅中文 explanation，幫助理解 core concepts。
-
-### 概念拆解
-
-**核心心智模型嘅本質**：
-- 每一個心智模型都係一個 high-level framework
-- 用嚟 organize lower-level facts 同 observations
-- 識 derive 個 model 嘅人永遠強過識背個 model 嘅人
-
-**根本分歧嘅意義**：
-- 唔係邊個啱邊個錯嘅問題
-- 係點樣從唔同角度理解同一現象
-- 真正 expert 識欣賞唔同 paradigm 嘅 strengths 同 limitations
-
-**深度問題嘅目的**：
-- 唔係考你識唔識答案
-- 係考你識唔識 derive 個答案
-- 識 derive = 真正理解，識背 = 表面理解
-
-### 學習方法論
-
-1. **由 primary source 開始** — 唔好睇二手 summary
-2. **主動 derive** — 唔好睇 solution 先
-3. **比較 multiple approaches** — 唔好只識一種方法
-4. **應用到新 case** — 唔好只識原 case
-5. **教別人** — 教人嘅過程就係最深入嘅學習
-
-### 中英對照嘅重要性
-
-香港嘅 dual-language environment 提供獨特嘅 cognitive advantage：
-- 兩種語言 activate 兩套 cognitive networks
-- 中英對照加深 semantic understanding
-- 用母語思考，foreign language 表達 — 兩個 capability 都重要
-
-**Key insight:** 真正 expert 唔係一個 language 嘅奴隸，係 thought 嘅主人。
-
-
-
-## Equation Reference (S.I. units)
-
-$$F = ma \quad (\text{Newton 2nd law, Newton 1687})$$
-
-$$W = Fd = \Delta KE \quad (\text{work-energy theorem})$$
-
-$$p = mv \quad (\text{momentum, Newton 1687})$$
-
-$$KE = \frac{1}{2}mv^2 \quad (\text{kinetic energy})$$
-
-$$PE = mgh \quad (\text{gravitational PE})$$
-
-$$F = -kx \quad (\text{Hooke's law, Hooke 1678})$$
-
-$$\omega = 2\pi f = \sqrt{k/m} \quad (\text{angular frequency})$$
-
-$$T = 2\pi\sqrt{m/k} \quad (\text{period of SHM})$$
-
-$$\Delta S \geq 0 \quad (\text{2nd law, Clausius 1865})$$
-
-$$\Delta U = Q - W \quad (\text{1st law, Joule 1840})$$
-
-$$PV = nRT \quad (\text{ideal gas, Clapeyron 1834})$$
-
-$$\nabla \cdot \mathbf{E} = \rho/\epsilon_0 \quad (\text{Gauss, Maxwell 1865})$$
-
-$$\nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0\epsilon_0 \frac{\partial \mathbf{E}}{\partial t} \quad (\text{Ampère-Maxwell})$$
-
-$$c = 1/\sqrt{\mu_0\epsilon_0} = 2.998 \times 10^8\,\text{m/s}$$
-
-$$E = h\nu = hc/\lambda \quad (\text{photon energy, Planck 1901})$$
-
-$$\lambda = h/p \quad (\text{de Broglie 1924})$$
-
-$$i\hbar\frac{\partial}{\partial t}|\psi\rangle = \hat{H}|\psi\rangle \quad (\text{Schrödinger 1926})$$
-
-$$\Delta x \Delta p \geq \hbar/2 \quad (\text{Heisenberg 1927})$$
-
-$$E = mc^2 \quad (\text{Einstein 1905})$$
-
-$$E^2 = (pc)^2 + (mc^2)^2 \quad (\text{relativistic energy-momentum})$$
-
-$$ds^2 = -c^2 dt^2 + dx^2 + dy^2 + dz^2 \quad (\text{Minkowski, Einstein 1905})$$
-
-$$R_{\mu\nu} - \frac{1}{2}Rg_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu} \quad (\text{Einstein 1915})$$
-
-*Per Newton 1687, Maxwell 1865, Planck 1901, Einstein 1905/1915, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Dirac 1928.*
-
-
-
-## Self-Test Solutions (Bilingual)
-
-1. **Derive Newton's 2nd law from conservation of momentum**
-   $F = \frac{dp}{dt} = \frac{d(mv)}{dt} = m\frac{dv}{dt} = ma$ (Newton 1687)
-   
-2. **Calculate kinetic energy of 1 kg object at 10 m/s**
-   $KE = \frac{1}{2}(1)(10)^2 = 50\,\text{J}$ — verify with $W = Fd$
-   
-3. **Find period of 1 m pendulum on Earth**
-   $T = 2\pi\sqrt{L/g} = 2\pi\sqrt{1/9.81} = 2.006\,\text{s}$
-   
-4. **Compute photon energy of 500 nm green light**
-   $E = hc/\lambda = (6.626\times10^{-34})(2.998\times10^8)/(500\times10^{-9}) = 3.97\times10^{-19}\,\text{J} \approx 2.48\,\text{eV}$
-   
-5. **Find de Broglie wavelength of electron at 100 eV**
-   $p = \sqrt{2mKE} = \sqrt{2(9.11\times10^{-31})(100)(1.6\times10^{-19})} = 5.4\times10^{-24}\,\text{kg·m/s}$
-   $\lambda = h/p = 1.23\times10^{-10}\,\text{m} = 0.123\,\text{nm}$ — X-ray regime
-   
-6. **Compute time dilation for 0.5c spacecraft**
-   $\gamma = 1/\sqrt{1-0.25} = 1.155$ — 1 year on ship = 1.155 years on Earth
-   
-7. **Find Schwarzschild radius of Sun (M=2×10³⁰ kg)**
-   $r_s = 2GM/c^2 = 2(6.67\times10^{-11})(2\times10^{30})/(2.998\times10^8)^2 = 2.95\,\text{km}$
-   
-8. **Calculate ground state energy of H atom (Bohr model)**
-   $E_1 = -13.6\,\text{eV}$ (Bohr 1913) — matches Rydberg formula
-   
-9. **Find de Broglie wavelength of baseball (m=0.145 kg, v=40 m/s)**
-   $\lambda = h/(mv) = 6.626\times10^{-34}/(0.145 \times 40) = 1.14\times10^{-34}\,\text{m}$
-   — far too small to detect, classical regime
-   
-10. **Compute wavefunction normalization for 1D infinite square well**
-    $\int_0^L |\psi_n(x)|^2 dx = 1$ requires $\psi_n = \sqrt{2/L}\sin(n\pi x/L)$
-
-*Per Newton 1687, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Einstein 1905/1915.*
-
-
-
-## Additional Practice Problems
-
-### Set 1: Classical Mechanics
-
-1. A 2 kg object moves at 5 m/s. Find its kinetic energy and momentum.
-   - $KE = \frac{1}{2}(2)(25) = 25\,\text{J}$
-   - $p = 2 \times 5 = 10\,\text{kg·m/s}$
-
-2. A spring with k=200 N/m is compressed 0.1 m. Find stored energy.
-   - $U = \frac{1}{2}(200)(0.1)^2 = 1\,\text{J}$
-
-3. A pendulum of length 0.5 m oscillates. Find its period.
-   - $T = 2\pi\sqrt{0.5/9.81} = 1.42\,\text{s}$
-
-4. A 1000 kg car at 20 m/s brakes to 0 in 5 s. Find braking force.
-   - $a = \Delta v/t = 20/5 = 4\,\text{m/s}^2$
-   - $F = ma = 1000 \times 4 = 4000\,\text{N}$
-
-5. A satellite orbits at 10000 km from Earth's center. Find orbital speed.
-   - $v = \sqrt{GM/r} = \sqrt{(6.67\times10^{-11})(5.97\times10^{24})/(10^7)} = 6.3\,\text{km/s}$
-
-### Set 2: Electromagnetism
-
-6. Find the electric field at 0.1 m from a 1 μC charge.
-   - $E = kQ/r^2 = (8.99\times10^9)(10^{-6})/(0.01) = 8.99\times10^5\,\text{N/C}$
-
-7. Find the magnetic field at 0.05 m from a 1 A wire.
-   - $B = \mu_0 I/(2\pi r) = (4\pi\times10^{-7})(1)/(2\pi \times 0.05) = 4\times10^{-6}\,\text{T}$
-
-8. Find the force between two 1 C charges separated by 1 m.
-   - $F = kQ^2/r^2 = 8.99\times10^9\,\text{N}$
-
-9. Find the resistance of a 1 mm² copper wire 100 m long.
-   - $R = \rho L/A = (1.68\times10^{-8})(100)/(10^{-6}) = 1.68\,\Omega$
-
-10. Find the energy stored in a 100 μF capacitor charged to 12 V.
-    - $U = \frac{1}{2}CV^2 = \frac{1}{2}(10^{-4})(144) = 7.2\times10^{-3}\,\text{J}$
-
-### Set 3: Quantum Mechanics
-
-11. Find the de Broglie wavelength of a 100 eV electron.
-    - $\lambda = h/\sqrt{2mKE} \approx 0.123\,\text{nm}$
-
-12. Find the energy of a photon with wavelength 500 nm.
-    - $E = hc/\lambda \approx 2.48\,\text{eV}$
-
-13. Find the ground state energy of a particle in a 1 nm box.
-    - $E_1 = h^2/(8mL^2) \approx 0.376\,\text{eV}$ (Griffiths 2018)
-
-14. Find the probability of finding a particle in the first half of an infinite well.
-    - $P = \int_0^{L/2} |\psi|^2 dx = 1/2$ (by symmetry)
-
-15. Find the angular momentum of a 2p electron.
-    - $L = \sqrt{l(l+1)}\hbar = \sqrt{2}\hbar$ (Schrödinger 1926)
-
-*All problems use S.I. units; per Newton 1687, Maxwell 1865, Einstein 1905, Bohr 1913, Schrödinger 1926.*
+## References
+
+[1]: https://www4.mae.cuhk.edu.hk/wp-content/uploads/2024/07/MAEG_Course-List_20240724.pdf "CUHK MAEG Course List Applicable for Students Admitted in 2024–25"
+[2]: https://www4.mae.cuhk.edu.hk/mechanical-and-automation-engineering/ "CUHK Mechanical and Automation Engineering Programme"
+[3]: https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/ "MIT OpenCourseWare 2.003SC Engineering Dynamics Fall 2011"
+[4]: https://www.abet.org/accreditation/accreditation-criteria/criteria-for-accrediting-engineering-programs-2025-2026/ "ABET Criteria for Accrediting Engineering Programs 2025–2026"

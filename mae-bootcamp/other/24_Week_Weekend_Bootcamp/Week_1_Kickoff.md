@@ -1,544 +1,203 @@
 # 🚀 Week 1 Kickoff — 24-Week IRE Bootcamp
 
-> **Week 1 / 24** | **Phase 1: Foundations** (Week 1-6) | **Date**: 13 June 2026 (Saturday) | **Start Day** 🦞
+> **Week 1 / 24 · Phase 1: Foundations · Focus: MAEG2020 Engineering Mechanics**
+> **用途 / Purpose:** 本頁是 24 週週末 bootcamp 的開場與第一週執行計劃，不是 MAEG2020 的完整課程講義。 / This page launches the 24-week weekend bootcamp and specifies Week 1; it is not a complete MAEG2020 lecture note.
 
----
+## 本週要完成甚麼 / Week 1 outcome
 
-## 🎯 Welcome to Week 1!
+到週日結束時，你應能替一個靜止的平面剛體畫自由體圖，解出支承反力，並用力與力矩的殘差檢查答案。你亦會為 3R 機械臂定義座標系，記錄假設，為後續機器人學工作留下可重現的起點。
 
-今日係 **24-Week IRE Bootcamp 嘅正式開始**! 你已經 commit 好一段時間嘅 IRE MSc 旅程, 而家 24 個週末之後, 你會有一個堅實嘅 IRE foundation + 1 個完整 portfolio.
+By Sunday, you should be able to draw a free-body diagram for a stationary planar rigid body, solve its support reactions, and check the answer using force and moment residuals. You will also define coordinate frames for a 3R arm and record assumptions as a reproducible starting point for later robotics work.
 
----
+靜力學的平面剛體平衡條件是 \(\sum F_x=0\)、\(\sum F_y=0\) 及 \(\sum M_O=0\)。力合量為零仍不足以保證剛體平衡；力矩也必須為零。[1] MIT 的本科工程力學課程把靜力平衡、支承、桁架、樑與框架列為結構力學的核心內容。[2]
 
-## 📚 Week 1 重點 Topics (Phase 1 Foundations)
+For planar rigid-body equilibrium, use \(\sum F_x=0\), \(\sum F_y=0\), and \(\sum M_O=0\). Zero resultant force alone does not ensure rigid-body equilibrium; the resultant moment must also vanish.[1] MIT’s undergraduate engineering mechanics course includes static equilibrium, supports, trusses, beams, and frames as core structural mechanics topics.[2]
 
-### 核心 Courses (Week 1-6 全部)
-- **MAEG2020 Engineering Mechanics** (Statics + Dynamics)
-- **MAEG3010 Mechanics of Materials** (Stress, Strain, Failure)
-- **MAEG2030 Thermodynamics** (Laws, Cycles, Efficiency)
-- **MAEG3030 Fluid Mechanics** (Continuity, Bernoulli, Flow)
+## 週末安排 / Weekend plan
 
-### Week 1 聚焦: **MAEG2020 Engineering Mechanics** (基礎中的基礎)
+預留約 8–10 小時；時間可因工作與先備程度調整。先求清楚的受力模型，再增加題目數量。
 
-#### 學習目標
-- 識別同分析 force systems
-- 應用 equilibrium equations (ΣFx=0, ΣFy=0, ΣM=0)
-- 解決 truss / frame 問題
-- 理解 friction 同 center of gravity
+| 時段 | 任務 | 可檢查的結果 |
+|---|---|---|
+| 週六上午 2 小時 | 重溫力向量、分解、力矩、支承反力；閱讀 MAEG2020 筆記中與靜力平衡相關的部分（若該筆記已在 repo）。 | 一頁符號表；每個量附 SI 單位。 |
+| 週六上午 1 小時 | 練習畫自由體圖：先隔離物體，再列外力、作用點與力臂。 | 三張標有座標軸與方向的圖。 |
+| 週六下午 2 小時 | 解下方樑反力例題，另做至少兩題平面平衡題。 | 手算解與獨立數值檢查。 |
+| 週六下午 1 小時 | 選定小專題：3R 機械臂為預設；若沒有機械臂尺寸，可用明確標示的假設幾何。 | 問題定義、尺度與坐標慣例。 |
+| 週日上午 2 小時 | 建立 3R 座標系草圖及參數表；不要把尚未說明的機械臂尺寸當成已知。 | 標明三個關節軸、基座與工具座標系。 |
+| 週日下午 1 小時 | 跑 Python 平衡檢查，寫反思及下一週問題。 | 可重跑程式、短反思、已知阻礙。 |
 
-#### 建議時間分配 (Week 1 週末, ~10-12 小時)
-| 時段 | 活動 | 時間 |
-|------|------|------|
-| Sat 9-11 AM | 讀 MAEG2020 .md 全部 | 2h |
-| Sat 11-12 PM | 整理 notes + 公式卡 | 1h |
-| Sat 2-4 PM | 解 5-10 個 example problems | 2h |
-| Sat 4-6 PM | 3R robot arm 力學分析 | 2h |
-| Sun 9-11 AM | 3R arm 改進 + warehouse robot 力學 | 2h |
-| Sun 11-12 PM | 整理 + 寫 reflection | 1h |
+若只有 5 小時，優先完成自由體圖、樑例題、程式殘差檢查及機械臂座標草圖。設備不是必要條件；紙筆或程式模型均可。
 
----
+If only five hours are available, prioritize the free-body diagrams, beam example, residual check, and arm-frame sketch. Physical hardware is optional; paper and a computational model are sufficient.
 
-## 🦾 硬件 Project 選擇 (Week 1 開始其中 1 個)
+## 本週的五個力學模型 / Five mechanics models
 
-### Option 1: 3R Robot Arm 力學分析
-- **目標**: 對現有 3R arm 做 forward / inverse kinematics + force analysis
-- **Week 1 任務**: 建立座標系 + 寫 DH parameters
-- **Skills**: 力學, 矩陣運算, Python (NumPy)
-- **產出**: 力學分析報告 + DH table
+1. **隔離系統 / Isolate the system.** 平衡方程只對已選定的物體或系統列寫。切開連接處時，要以未知內力或支承反力取代被移除的環境作用。每個力都要有方向、作用點與單位。
+2. **力是向量 / Force is a vector.** 在平面內，\(\mathbf F=F_x\mathbf i+F_y\mathbf j\)。若角度 \(\theta\) 從正 x 軸量起，則 \(F_x=F\cos\theta\)、\(F_y=F\sin\theta\)。例如 \(10\,\text{N}\) 以 \(30^\circ\) 向上作用，分量為 \((8.66,5.00)\,\text{N}\)。
+3. **力矩取決於力臂 / Moment depends on the lever arm.** \(\mathbf M_O=\mathbf r\times\mathbf F\)；平面標量式為 \(M_O=xF_y-yF_x\)，單位是 N·m。相同大小的力，若作用線不同，轉動效果也不同。[1]
+4. **平衡是三條獨立條件 / Equilibrium has three independent planar conditions.** \(\sum F_x=0\)、\(\sum F_y=0\)、\(\sum M_O=0\)。未知反力數量、幾何約束與方程數量必須相容；不相容時不能靠任意刪除方程得到答案。
+5. **模型需要殘差驗證 / Validate the model with residuals.** 解完後回代全部平衡方程，檢查力殘差（N）及力矩殘差（N·m）。若結果只在四捨五入誤差內接近零，再核對方向、幾何、單位與支承模型。
 
-### Option 2: Warehouse Robot 路徑規劃
-- **目標**: 在 grid map 上做 path planning
-- **Week 1 任務**: 寫 basic A* algorithm
-- **Skills**: Graph search, Heuristics, Python
-- **產出**: A* demo + path visualisation
+## 算例：簡支樑上的集中載荷 / Worked example: point load on a simply supported beam
 
-### Option 3: Soft Robotics 預習 (Week 3 會做, 但 Week 1 預習)
-- **目標**: 認識 soft actuators, fluidic control
-- **Week 1 任務**: 睇 2-3 個 YouTube demos + 寫 reading notes
-- **Skills**: Material science, Fluid dynamics
-- **產出**: Reading summary
+一根長 \(L=2.0\,\text{m}\) 的水平樑，左端 A 為銷支承，右端 B 為滾輪支承。向下集中力 \(P=300\,\text{N}\) 作用於距 A 點 \(a=0.8\,\text{m}\) 處。忽略樑重。求支承反力。
 
-**建議**: Week 1 揀 **Option 1 (3R Arm)** — 同 IRE MSc 直接相關, 將來可以延伸去 Week 3 嘅 grasping, Week 6 嘅 advanced kinematics.
+A horizontal beam of length \(L=2.0\,\text{m}\) has a pin at A and a roller at B. A downward point load \(P=300\,\text{N}\) acts \(a=0.8\,\text{m}\) from A. Neglect beam weight. Find the support reactions.
 
----
+自由體圖包含 \(A_x,A_y,B_y\) 與向下的 \(P\)。取逆時針為正：
 
-## 📝 Week 1 Deliverables
+The free-body diagram contains \(A_x,A_y,B_y\) and downward \(P\). Take counter-clockwise moments as positive:
 
-1. ✅ **MAEG2020 全部 notes** (~5-10 頁 hand-written 或 digital)
-2. ✅ **5 個 worked examples** (equilibrium, truss, friction)
-3. ✅ **3R arm DH table** (Denavit-Hartenberg parameters)
-4. ✅ **Week 1 reflection** (用 `bootcamp_log.py` 記錄)
-5. ✅ **Force analysis diagram** (3R arm gravity loading)
+\[
+\sum M_A=0: \quad 2.0B_y-300(0.8)=0 \Rightarrow B_y=120\,\text{N}.
+\]
+\[
+\sum F_y=0: \quad A_y+B_y-300=0 \Rightarrow A_y=180\,\text{N}; \qquad \sum F_x=0 \Rightarrow A_x=0\,\text{N}.
+\]
 
----
+答案：\(A_x=0\,\text{N}\)、\(A_y=180\,\text{N}\)、\(B_y=120\,\text{N}\)。力矩檢查為 \(2(120)-0.8(300)=0\,\text{N·m}\)。反力合計 \(180+120=300\,\text{N}\)，與載荷平衡。這是靜定模型的平衡解；材料應力與撓度不在本週範圍。
 
-## 🛠️ Tools 同 Resources
+Answer: \(A_x=0\,\text{N}\), \(A_y=180\,\text{N}\), and \(B_y=120\,\text{N}\). The moment check is \(2(120)-0.8(300)=0\,\text{N·m}\). The reactions sum to the applied \(300\,\text{N}\). This is an equilibrium solution for a statically determinate model; stress and deflection are outside this week’s scope.
 
-### Software
-- **Python 3.x** + **NumPy**, **SciPy**, **Matplotlib**
-- **Robotics Toolbox for Python** (Peter Corke) — `pip install roboticstoolbox-python`
-- **SymPy** for symbolic math
-- **Jupyter Notebook** for analysis
+## 練習與檢核 / Practice and checks
 
-### Reading
-- **MAEG2020 .md** (in `subjects/mae-cuhk/MAEG2020/`)
-- **Hibbeler Statics** (textbook reference)
-- **MIT OCW 6.01** (online lectures, optional)
+先自行作答，再對照檢核值。角度均從水平正向量起，力矩逆時針為正。
 
-### Code Templates
-- **3R arm starter** (in `demos/robot-arm/`)
-- **DH parameters** (in `demos/robot-arm/dh_table.py`)
+1. 一個平面物體受 \(6\,\text{N}\) 向右、\(8\,\text{N}\) 向上及一個未知力 \(\mathbf R\)。要使合力為零，求 \(R_x,R_y,|R|\)。**檢核：** \((-6,-8)\,\text{N}\)，\(|R|=10\,\text{N}\)。
+2. 在距 O 點 \(0.40\,\text{m}\) 的水平位置施加向上 \(25\,\text{N}\) 力，求 O 點力矩。**檢核：** \(+10\,\text{N·m}\)。
+3. 將樑例題的載荷移到距 A 點 \(1.2\,\text{m}\)，其餘不變。求兩個垂直反力。**檢核：** \(A_y=120\,\text{N}, B_y=180\,\text{N}\)。
+4. 兩個大小均為 \(40\,\text{N}\) 的反向平行力，相距 \(0.25\,\text{m}\)，形成力偶。求力偶矩大小。**檢核：** \(10\,\text{N·m}\)；力偶不依賴取矩原點。
+5. 用你選定的 3R 幾何，標示三個關節軸方向。解釋哪些外力可由靜力平衡求得，哪些資訊還需要連桿尺寸、質量、關節狀態或接觸條件。
 
----
+Python 3 無需第三方套件即可核對算例；程式列出平衡殘差，並在精度範圍內斷言其為零：
 
-## ⏰ Schedule (Week 1)
-
-### Saturday 13 June 2026
-- 09:00 — 讀 MAEG2020 全部
-- 11:00 — 整理 notes + 公式
-- 14:00 — 解 5 個 examples
-- 16:00 — 3R arm 力學 setup
-- 19:00 — 寫 reflection
-
-### Sunday 14 June 2026
-- 09:00 — 3R arm DH table + 數值驗證
-- 11:00 — Week 1 wrap-up
-- 14:00 — 預習 Week 2 (Robot Arm dynamics)
-- 16:00 — 整理 bootcamp_log
-
-### Weekday 15-19 June
-- 每日 30 min: 讀 1 段補充材料
-- 每日 30 min: 寫 1 個 small test
-
-### Friday 19 June 2026
-- 19:00 — Week 1 最終 review
-
-### Saturday 20 June 2026 (Week 2 開始)
-- 09:00 — `bootcamp_weekly` 自動觸發 Week 2 reminder (cron)
-
----
-
-## 📊 評估指標 (Week 1)
-
-| Metric | Target | How to measure |
-|--------|--------|----------------|
-| MAEG2020 .md 讀完 | ✅ | 自我 checklist |
-| Worked examples 完成 | 5/5 | 寫晒喺 notes |
-| 3R arm DH table | ✅ | demo/robot-arm/dh_table.py |
-| 公式卡 (Formula cards) | ≥ 15 張 | 用 Quizlet / Anki |
-| Reflection 寫完 | 1 篇 | 300+ 字 |
-| **Overall Week 1 進度** | **100%** | 全部 deliverable done |
-
----
-
-## 🆘 Week 1 可能嘅 Blocker
-
-| Blocker | 解決方法 |
-|---------|----------|
-| 力學底子唔夠 | 讀 MAEG2020 prerequisite (高中 Physics) |
-| Python NumPy 唔熟 | YouTube: "NumPy tutorial for engineers" |
-| 3R arm hardware 唔喺度 | 用 simulation only (no hardware needed) |
-| 時間唔夠 | 將 worked examples 減到 3 個 |
-
----
-
-## 💪 Week 1 Mindset
-
-1. **Start small**: 唔好一次過讀晒所有嘢. 每日 1-2 小時就夠.
-2. **Build incrementally**: 3R arm 唔需要 Week 1 完成, 慢慢 build.
-3. **Reflect weekly**: 用 `bootcamp_log.py` 記錄 progress.
-4. **Ask for help**: 遇到困難即問 (我自己, or OpenClaw).
-5. **Celebrate small wins**: 完成 1 個 example = 1 個 milestone.
-
----
-
-## 🎯 Week 1 完成後 (Sunday 14 June)
-
-完成晒 Week 1 嘅 deliverables 之後, 用以下 command 記錄:
-
-```bash
-python3 bootcamp_log.py --week 1 \
-  --courses MAEG2020 \
-  --sim "3R arm DH table + force analysis" \
-  --blocker "無" \
-  --feeling 8
+```python
+# Simply supported beam: L=2.0 m, P=300 N, a=0.8 m from A
+L, P, a = 2.0, 300.0, 0.8
+By = P * a / L
+Ay = P - By
+Ax = 0.0
+force_x = Ax
+force_y = Ay + By - P
+moment_A = L * By - a * P
+print(f"Ax={Ax:.1f} N, Ay={Ay:.1f} N, By={By:.1f} N")
+print(f"residuals: Fx={force_x:.2e} N, Fy={force_y:.2e} N, MA={moment_A:.2e} N m")
+assert abs(force_x) < 1e-12
+assert abs(force_y) < 1e-12
+assert abs(moment_A) < 1e-12
 ```
 
-或者 quick mode:
-```bash
-python3 bootcamp_log.py "Week 1 Done: MAEG2020 + 3R arm DH table"
-```
+## 3R 機械臂選題 / 3R arm project option
 
----
+**本週範圍：**畫一張機械臂側視或俯視草圖，標出基座、三個轉動關節軸、連桿長度符號 \(L_1,L_2,L_3\)，並定義基座座標系。建立簡表記錄座標系原點、軸方向、角度正向及尺寸來源。若尺寸是自行假設，明確標記為「示例假設」，不要冒充實機數據。
 
-## 🚀 24-Week 大圖
+**This week:** sketch the arm in side or plan view. Mark the base, three revolute axes, symbolic link lengths \(L_1,L_2,L_3\), and a base frame. Record each frame origin, axis direction, positive angle direction, and source of dimensions. Label invented dimensions as example assumptions rather than measured hardware data.
 
-| Week | Phase | 重點 |
-|------|-------|------|
-| 1-6 | Phase 1: Foundations | 力學, 材料, 流體, 熱力, 電路 |
-| 7-12 | Phase 2: Mechatronics | 控制, 機械設計, 製造, 機電一體化 |
-| 13-18 | Phase 3: Robotics | 機器人學, 智能材料, 視覺, 軟機器人 |
-| 19-24 | Phase 4: FYP | 畢業論文 + Portfolio |
+Denavit–Hartenberg（D–H）參數可用四個參數描述相鄰連桿座標系的齊次轉換；旋轉關節的關節變數通常是 \(\theta_i\)，平移關節則通常是 \(d_i\)。不同合法座標指派可有不同中間參數，但在工具座標定義一致時，末端位姿應一致。[3] 本週只需畫座標系，不要求完成逆運動學或力矩控制。
 
-**完成所有 24 Week 之後**:
-- ✅ IRE MSc 堅實基礎
-- ✅ 1 個完整 portfolio (3R arm, warehouse, soft robot, FYP)
-- ✅ 同期 IPD / CEng 進度 (CEng MICE PR 2026-2027)
-- ✅ 工作 (Kam Tat YLC) 持續 professional growth
+Denavit–Hartenberg (D–H) parameters describe the homogeneous transform between adjacent link frames with four parameters. For a revolute joint, the variable is typically \(\theta_i\); for a prismatic joint, it is typically \(d_i\). Valid frame assignments may produce different intermediate parameters, while the end-effector pose remains the same when the tool frame is held fixed.[3] This week requires a frame sketch, not inverse kinematics or torque control.
 
----
+## 交付物 / Deliverables
 
-**Week 1 — 加油!** 🚀🦞💪
+- 一份標有座標軸、外力、作用點與單位的自由體圖。
+- 五道練習的解題步驟；至少一題附平衡殘差。
+- 一張 3R 機械臂座標系草圖及參數／假設記錄。
+- 已執行的 Python 檢核程式輸出。
+- 約 150–250 字反思：哪個受力假設最影響答案？你如何驗證？下週要補甚麼資料？
 
-**記住**: 24 個週末, 每個週末 1 個 milestone. 一年後回望, 你會驚訝自己走咗幾遠!
+- One free-body diagram with axes, external forces, points of application, and units.
+- Worked steps for all five exercises; include an equilibrium residual for at least one.
+- A 3R arm frame sketch with parameter and assumption notes.
+- Output from the executed Python check.
+- A 150–250 word reflection: Which force-model assumption most affects the answer? How did you validate it? What information should you obtain next week?
 
-— 2026-06-13, KANG YIP SZE
+完成標準不是「100% 進度」，而是另一位同學能從你的圖與數字重建模型並重算結果。若未完成，記錄具體阻礙及下一步，不要把未做項目標成完成。
 
----
+Completion means another learner can reconstruct and recalculate your model from the diagram and numbers. If an item remains incomplete, record the specific blocker and next action instead of marking it done.
 
+## 24 週的位置 / Where Week 1 sits in the 24 weeks
 
+本 bootcamp 的四階段是工作安排，不代表 CUHK 的正式學位課程表。CUHK MAE 官方課程介紹指出其 MSc 涵蓋機械與自動化工程的進階技術，尤其包括機器人、人工智能、先進製造／精密工程及能源系統。[4] 本計劃以基礎力學起步，再銜接機電、機器人與整合專題。
 
-## 📊 Diagrams
+The four phases below are a bootcamp plan, not CUHK’s official degree timetable. CUHK MAE’s programme description identifies advanced mechanical and automation engineering topics, including robotics, AI, advanced fabrication/precision engineering, and energy systems.[4] This plan starts with mechanics and proceeds to mechatronics, robotics, and an integrated project.
 
-### Diagram 1: Course Concept Map
-```mermaid
-mindmap
-  root((Course))
-    Core
-      Concepts
-    Methods
-      Analytical
-      Numerical
-    Applications
-      Design
-      Analysis
-    Standards
-      SI units
-    Modern
-      ML
-      Open Science
-```
+| 週次 | 階段 | 方向 |
+|---|---|---|
+| 1–6 | Foundations | 工程力學、材料、熱力學、流體與相關基礎。 |
+| 7–12 | Mechatronics | 感測、致動、控制、機械設計與製造。 |
+| 13–18 | Robotics | 運動學、動力學、感知與機器人應用。 |
+| 19–24 | Integration | 專題定義、原型／模擬、驗證、文件與作品集。 |
 
-### Diagram 2: Method Selection
+下一週預告：把靜力平衡延伸到單自由度剛體運動與旋轉慣量；先確認課程地圖或 week-plan 文件中的 Week 2 安排，再選用對應筆記。
+
+Next week preview: extend static equilibrium to single-degree-of-freedom rigid-body motion and rotational inertia. Check the Week 2 entry in the course map or week-plan file before selecting the corresponding notes.
+
+## 五張本週專屬圖 / Five Week 1 diagrams
+
+### 1. 從問題到可檢驗模型 / From problem to testable model
+
 ```mermaid
 flowchart TD
-    A[Problem] --> B{Complexity}
-    B -->|Low| C[Analytical]
-    B -->|Medium| D[Semi-analytical]
-    B -->|High| E[Numerical FEA]
-    C --> F[Verify: Newton 1687]
-    D --> F
-    E --> F
+    A[描述物體與支承] --> B[選定系統邊界]
+    B --> C[畫自由體圖]
+    C --> D[標力與力臂]
+    D --> E[寫三條平衡方程]
+    E --> F[解未知反力]
+    F --> G[回代檢查殘差]
+    G --> H{殘差及單位合理？}
+    H -->|是| I[記錄解與假設]
+    H -->|否| C
 ```
 
-### Diagram 3: Process Flow
+### 2. 平面樑自由體圖 / Beam free-body diagram
+
 ```mermaid
 graph LR
-    A[Requirements] --> B[Loads]
-    B --> C[Analysis]
-    C --> D[Design]
-    D --> E[Check: standards]
-    E -->|Fail| B
-    E -->|Pass| F[Document]
+    A((A: pin)) ---|0.8 m| P[↓ 300 N]
+    P ---|1.2 m| B((B: roller))
+    A -.->|Ax, Ay| X[反力未知]
+    B -.->|By| Y[反力未知]
 ```
 
-### Diagram 4: Quality Loop
+### 3. 平衡方程的角色 / Role of equilibrium equations
+
 ```mermaid
-graph TD
-    A[Uncertainty] --> B[Risk level]
-    B -->|Low| C[Deterministic]
-    B -->|Medium| D[Semi-probabilistic]
-    B -->|High| E[Full probabilistic]
-    C --> F[Pass]
-    D --> F
-    E --> F
+flowchart LR
+    F1[ΣFx = 0] --> R[平面剛體平衡]
+    F2[ΣFy = 0] --> R
+    M[ΣMA = 0] --> R
+    R --> S[支承反力與載荷一致]
+    S --> C[檢查另一取矩點及單位]
 ```
 
-### Diagram 5: Modern Tools
+### 4. 3R 專題邊界 / 3R project boundary
+
 ```mermaid
-graph TD
-    A[Tools] --> B[LaTeX/MathJax]
-    A --> C[Python: NumPy/SciPy]
-    A --> D[Git/GitHub]
-    A --> E[arXiv]
-    A --> F[Standards]
+flowchart TD
+    G[機械臂幾何與支承] --> K[定義基座及關節軸]
+    K --> D[記錄 L1 L2 L3 與角度正向]
+    D --> W1[Week 1: 座標系草圖]
+    W1 --> W2[後續: 正向運動學]
+    W2 --> W3[後續: 載荷與關節力矩]
+    A[假設尺寸] -->|清楚標示| D
 ```
 
-
-
-## Key References (袁騰飛式 Research-Based)
-
-| Citation | Year | Contribution |
-|---|---|---|
-| Newton (1687) | 1687 | Foundational contribution |
-| Einstein (1905) | 1905 | Foundational contribution |
-| Bohr (1913) | 1913 | Foundational contribution |
-| Schrödinger (1926) | 1926 | Foundational contribution |
-| Dirac (1928) | 1928 | Foundational contribution |
-| Feynman (1948) | 1948 | Foundational contribution |
-
-| Griffiths | 2018 | Standard textbook |
-| Sakurai | 2017 | Advanced treatment |
-| Ashcroft & Mermin | 1976 | Reference work |
-| Peskin & Schroeder | 1995 | QFT standard |
-| Zee | 2010 | QFT modern |
-
-*Per HKUST Catalog 2025-26; MIT OCW; arXiv.*
-
-
-
-## 中文總結 (Bilingual Summary)
-
-呢個 course 涵蓋咗以下核心概念：
-
-1. **基礎理論** — 由 Newton 1687 嘅 classical mechanics 開始，建立物理學嘅 foundation
-2. **核心方程式** — 全部 S.I. units 表達，跟 HKUST Catalog 2025-26 標準
-3. **實驗方法** — 從 Galileo 嘅 idealization 到 modern particle accelerators
-4. **應用領域** — 從 cosmology 到 condensed matter，到 quantum computing
-5. **前沿研究** — topological materials, gravitational waves, dark matter
-
-呢個 self-study 嘅重點係：唔好死背 equation，要理解每個 equation 背後嘅 physical intuition 同 experimental evidence。
-
-**Key insight:** 識 derive 個 equation 嘅人永遠贏過識背個 equation 嘅人。
-
-**English summary:** This course covers the 5 mental models that distinguish a deep understanding from surface knowledge. The key is not memorization but derivation — every equation should be derivable from first principles. We use S.I. units throughout, with primary sources from HKUST Catalog 2025-26, MIT OCW, and arXiv preprints.
-
-### Career Pathways
-
-- 學術：PhD → postdoc → faculty
-- 工業：tech companies (Google, IBM, Microsoft)
-- 政府：national labs (Argonne, Fermilab)
-- 教育：high school, university
-- 創業：deep tech, quantum computing
-
-**Engineering implication:** 物理學嘅 training 提供 rigorous problem-solving skills，applicable 喺任何 STEM 領域。
-
-
-
-## Extended Notes (袁騰飛式)
-
-### Historical Context
-
-呢個 course 嘅 conceptual framework 由 17 世紀開始建立。Newton 1687 喺 *Principia Mathematica* 奠定 classical mechanics 嘅 foundation，奠定咗後 300 年 physics 嘅 trajectory。Maxwell 1865 unify 電同磁，預言 EM waves 存在，速度 $c$ 同 light speed 相同。Einstein 1905 嘅 special relativity 同 photoelectric effect 推翻 classical worldview。Schrödinger 1926 嘅 wave equation 開創 quantum mechanics。
-
-### Modern Applications
-
-- **Quantum computing**: 利用 superposition 同 entanglement 做 parallel computation
-- **Gravitational wave detection**: LIGO 2015 first detection (GW150914)
-- **Particle physics**: Higgs boson 2012 discovery (ATLAS + CMS @ LHC)
-- **Cosmology**: dark matter 佔宇宙 27%, dark energy 68%
-- **Condensed matter**: topological materials, high-Tc superconductors
-
-### Experimental Methods
-
-- **Accelerator**: LHC (CERN) - 27 km ring, 13 TeV center-of-mass
-- **Detector**: ATLAS, CMS - 100M electronic channels
-- **Telescope**: JWST, Event Horizon Telescope
-- **Microscope**: STM, AFM - atomic resolution
-- **Interferometer**: LIGO - 10⁻²¹ strain sensitivity
-
-### Computational Tools
-
-- Python: NumPy, SciPy, SymPy, Matplotlib
-- Wolfram Mathematica
-- LaTeX: scientific typesetting
-- Git/GitHub: version control
-- Jupyter: interactive notebooks
-
-### Self-Study Path
-
-1. Read textbook chapter (Griffiths 2018, Sakurai 2017)
-2. Watch MIT OCW lectures (8.04, 8.05, 8.06)
-3. Solve problem sets (MIT OCW archive)
-4. Implement numerical solutions in Python
-5. Compare with analytical results
-6. Write up solutions in LaTeX
-
-**Goal:** 識 derive 唔識 memorize，識 understand 唔識 recall。
-
-
-
-## 深度解析 (Detailed Analysis 中文)
-
-呢個 section 提供更深入嘅中文 explanation，幫助理解 core concepts。
-
-### 概念拆解
-
-**核心心智模型嘅本質**：
-- 每一個心智模型都係一個 high-level framework
-- 用嚟 organize lower-level facts 同 observations
-- 識 derive 個 model 嘅人永遠強過識背個 model 嘅人
-
-**根本分歧嘅意義**：
-- 唔係邊個啱邊個錯嘅問題
-- 係點樣從唔同角度理解同一現象
-- 真正 expert 識欣賞唔同 paradigm 嘅 strengths 同 limitations
-
-**深度問題嘅目的**：
-- 唔係考你識唔識答案
-- 係考你識唔識 derive 個答案
-- 識 derive = 真正理解，識背 = 表面理解
-
-### 學習方法論
-
-1. **由 primary source 開始** — 唔好睇二手 summary
-2. **主動 derive** — 唔好睇 solution 先
-3. **比較 multiple approaches** — 唔好只識一種方法
-4. **應用到新 case** — 唔好只識原 case
-5. **教別人** — 教人嘅過程就係最深入嘅學習
-
-### 中英對照嘅重要性
-
-香港嘅 dual-language environment 提供獨特嘅 cognitive advantage：
-- 兩種語言 activate 兩套 cognitive networks
-- 中英對照加深 semantic understanding
-- 用母語思考，foreign language 表達 — 兩個 capability 都重要
-
-**Key insight:** 真正 expert 唔係一個 language 嘅奴隸，係 thought 嘅主人。
-
-
-
-## Equation Reference (S.I. units)
-
-$$F = ma \quad (\text{Newton 2nd law, Newton 1687})$$
-
-$$W = Fd = \Delta KE \quad (\text{work-energy theorem})$$
-
-$$p = mv \quad (\text{momentum, Newton 1687})$$
-
-$$KE = \frac{1}{2}mv^2 \quad (\text{kinetic energy})$$
-
-$$PE = mgh \quad (\text{gravitational PE})$$
-
-$$F = -kx \quad (\text{Hooke's law, Hooke 1678})$$
-
-$$\omega = 2\pi f = \sqrt{k/m} \quad (\text{angular frequency})$$
-
-$$T = 2\pi\sqrt{m/k} \quad (\text{period of SHM})$$
-
-$$\Delta S \geq 0 \quad (\text{2nd law, Clausius 1865})$$
-
-$$\Delta U = Q - W \quad (\text{1st law, Joule 1840})$$
-
-$$PV = nRT \quad (\text{ideal gas, Clapeyron 1834})$$
-
-$$\nabla \cdot \mathbf{E} = \rho/\epsilon_0 \quad (\text{Gauss, Maxwell 1865})$$
-
-$$\nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0\epsilon_0 \frac{\partial \mathbf{E}}{\partial t} \quad (\text{Ampère-Maxwell})$$
-
-$$c = 1/\sqrt{\mu_0\epsilon_0} = 2.998 \times 10^8\,\text{m/s}$$
-
-$$E = h\nu = hc/\lambda \quad (\text{photon energy, Planck 1901})$$
-
-$$\lambda = h/p \quad (\text{de Broglie 1924})$$
-
-$$i\hbar\frac{\partial}{\partial t}|\psi\rangle = \hat{H}|\psi\rangle \quad (\text{Schrödinger 1926})$$
-
-$$\Delta x \Delta p \geq \hbar/2 \quad (\text{Heisenberg 1927})$$
-
-$$E = mc^2 \quad (\text{Einstein 1905})$$
-
-$$E^2 = (pc)^2 + (mc^2)^2 \quad (\text{relativistic energy-momentum})$$
-
-$$ds^2 = -c^2 dt^2 + dx^2 + dy^2 + dz^2 \quad (\text{Minkowski, Einstein 1905})$$
-
-$$R_{\mu\nu} - \frac{1}{2}Rg_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu} \quad (\text{Einstein 1915})$$
-
-*Per Newton 1687, Maxwell 1865, Planck 1901, Einstein 1905/1915, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Dirac 1928.*
-
-
-
-## Self-Test Solutions (Bilingual)
-
-1. **Derive Newton's 2nd law from conservation of momentum**
-   $F = \frac{dp}{dt} = \frac{d(mv)}{dt} = m\frac{dv}{dt} = ma$ (Newton 1687)
-   
-2. **Calculate kinetic energy of 1 kg object at 10 m/s**
-   $KE = \frac{1}{2}(1)(10)^2 = 50\,\text{J}$ — verify with $W = Fd$
-   
-3. **Find period of 1 m pendulum on Earth**
-   $T = 2\pi\sqrt{L/g} = 2\pi\sqrt{1/9.81} = 2.006\,\text{s}$
-   
-4. **Compute photon energy of 500 nm green light**
-   $E = hc/\lambda = (6.626\times10^{-34})(2.998\times10^8)/(500\times10^{-9}) = 3.97\times10^{-19}\,\text{J} \approx 2.48\,\text{eV}$
-   
-5. **Find de Broglie wavelength of electron at 100 eV**
-   $p = \sqrt{2mKE} = \sqrt{2(9.11\times10^{-31})(100)(1.6\times10^{-19})} = 5.4\times10^{-24}\,\text{kg·m/s}$
-   $\lambda = h/p = 1.23\times10^{-10}\,\text{m} = 0.123\,\text{nm}$ — X-ray regime
-   
-6. **Compute time dilation for 0.5c spacecraft**
-   $\gamma = 1/\sqrt{1-0.25} = 1.155$ — 1 year on ship = 1.155 years on Earth
-   
-7. **Find Schwarzschild radius of Sun (M=2×10³⁰ kg)**
-   $r_s = 2GM/c^2 = 2(6.67\times10^{-11})(2\times10^{30})/(2.998\times10^8)^2 = 2.95\,\text{km}$
-   
-8. **Calculate ground state energy of H atom (Bohr model)**
-   $E_1 = -13.6\,\text{eV}$ (Bohr 1913) — matches Rydberg formula
-   
-9. **Find de Broglie wavelength of baseball (m=0.145 kg, v=40 m/s)**
-   $\lambda = h/(mv) = 6.626\times10^{-34}/(0.145 \times 40) = 1.14\times10^{-34}\,\text{m}$
-   — far too small to detect, classical regime
-   
-10. **Compute wavefunction normalization for 1D infinite square well**
-    $\int_0^L |\psi_n(x)|^2 dx = 1$ requires $\psi_n = \sqrt{2/L}\sin(n\pi x/L)$
-
-*Per Newton 1687, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Einstein 1905/1915.*
-
-
-
-## Additional Practice Problems
-
-### Set 1: Classical Mechanics
-
-1. A 2 kg object moves at 5 m/s. Find its kinetic energy and momentum.
-   - $KE = \frac{1}{2}(2)(25) = 25\,\text{J}$
-   - $p = 2 \times 5 = 10\,\text{kg·m/s}$
-
-2. A spring with k=200 N/m is compressed 0.1 m. Find stored energy.
-   - $U = \frac{1}{2}(200)(0.1)^2 = 1\,\text{J}$
-
-3. A pendulum of length 0.5 m oscillates. Find its period.
-   - $T = 2\pi\sqrt{0.5/9.81} = 1.42\,\text{s}$
-
-4. A 1000 kg car at 20 m/s brakes to 0 in 5 s. Find braking force.
-   - $a = \Delta v/t = 20/5 = 4\,\text{m/s}^2$
-   - $F = ma = 1000 \times 4 = 4000\,\text{N}$
-
-5. A satellite orbits at 10000 km from Earth's center. Find orbital speed.
-   - $v = \sqrt{GM/r} = \sqrt{(6.67\times10^{-11})(5.97\times10^{24})/(10^7)} = 6.3\,\text{km/s}$
-
-### Set 2: Electromagnetism
-
-6. Find the electric field at 0.1 m from a 1 μC charge.
-   - $E = kQ/r^2 = (8.99\times10^9)(10^{-6})/(0.01) = 8.99\times10^5\,\text{N/C}$
-
-7. Find the magnetic field at 0.05 m from a 1 A wire.
-   - $B = \mu_0 I/(2\pi r) = (4\pi\times10^{-7})(1)/(2\pi \times 0.05) = 4\times10^{-6}\,\text{T}$
-
-8. Find the force between two 1 C charges separated by 1 m.
-   - $F = kQ^2/r^2 = 8.99\times10^9\,\text{N}$
-
-9. Find the resistance of a 1 mm² copper wire 100 m long.
-   - $R = \rho L/A = (1.68\times10^{-8})(100)/(10^{-6}) = 1.68\,\Omega$
-
-10. Find the energy stored in a 100 μF capacitor charged to 12 V.
-    - $U = \frac{1}{2}CV^2 = \frac{1}{2}(10^{-4})(144) = 7.2\times10^{-3}\,\text{J}$
-
-### Set 3: Quantum Mechanics
-
-11. Find the de Broglie wavelength of a 100 eV electron.
-    - $\lambda = h/\sqrt{2mKE} \approx 0.123\,\text{nm}$
-
-12. Find the energy of a photon with wavelength 500 nm.
-    - $E = hc/\lambda \approx 2.48\,\text{eV}$
-
-13. Find the ground state energy of a particle in a 1 nm box.
-    - $E_1 = h^2/(8mL^2) \approx 0.376\,\text{eV}$ (Griffiths 2018)
-
-14. Find the probability of finding a particle in the first half of an infinite well.
-    - $P = \int_0^{L/2} |\psi|^2 dx = 1/2$ (by symmetry)
-
-15. Find the angular momentum of a 2p electron.
-    - $L = \sqrt{l(l+1)}\hbar = \sqrt{2}\hbar$ (Schrödinger 1926)
-
-*All problems use S.I. units; per Newton 1687, Maxwell 1865, Einstein 1905, Bohr 1913, Schrödinger 1926.*
+### 5. 每週學習回饋 / Weekly learning feedback
+
+```mermaid
+stateDiagram-v2
+    [*] --> 定義問題
+    定義問題 --> 建立模型
+    建立模型 --> 求解與檢查
+    求解與檢查 --> 交付紀錄
+    交付紀錄 --> 反思阻礙
+    反思阻礙 --> 下週問題
+    下週問題 --> [*]
+```
+
+## 參考資料 / References
+
+[1]: https://pressbooks.bccampus.ca/introductorygeneralphysics1phys1107/chapter/9-1-the-first-condition-for-equilibrium/ "OpenStax, The First Condition for Equilibrium"
+[2]: https://ocw.mit.edu/courses/1-050-solid-mechanics-fall-2004/ "MIT OpenCourseWare, Solid Mechanics, Fall 2004"
+[3]: https://users.cs.duke.edu/~brd/Teaching/Bio/asmb/current/Papers/chap3-forward-kinematics.pdf "Lynch and Park, Modern Robotics, Forward Kinematics and the Denavit-Hartenberg Convention"
+[4]: https://dev.cuhk-mae.hkrnd.com/msc-in-mae/ "CUHK MAE, MSc in Mechanical and Automation Engineering"
