@@ -1,421 +1,169 @@
 # Bootcamp Sunday Summary Skill
 
-> **Purpose:** Sunday 8:00 PM HKT reminder + auto-update progress.md
-> **Trigger:** OpenClaw cron, every Sunday 20:00 HKT
-> **Cron command:** See `CRON_SETUP.md`
+> **用途 / Purpose:** 本文件說明 24-Week Weekend Bootcamp 的星期日週結提醒、回覆格式、程式介面及 progress 變更驗收。它是技能操作指南，不是 MAEG 課程講義，也不會取代實際週次進度表。
+>
+> **目前排程 / Schedule:** 每星期日 20:00，時區 `Asia/Hong_Kong`；OpenClaw cron 為 `0 20 * * 0`。Cron 只負責觸發提醒。解析回覆及寫檔必須由呼叫端明確執行。
 
-## How It Works
+## 功能邊界與檔案位置
 
-1. Cron triggers `bootcamp_sunday_summary.py` on Sunday evening
-2. Script calculates current week + phase
-3. Sends formatted summary request to user
-4. When user replies with summary, parses + auto-updates `progress.md`
+流程分成三件不同的事：OpenClaw 在排定時間送出提醒；使用者以週次、課程、模擬器進度、阻礙和感受分數回覆；Python 函式解析文字並嘗試更新進度檔。排程成功不代表訊息已送達，解析成功也不代表預期的 repo 檔案已被更新。
 
-## User Reply Format
+本技能的程式與設定位於 `mae-bootcamp/other/24_Week_Weekend_Bootcamp/skill/`：`bootcamp_sunday_summary.py` 是程式，`CRON_SETUP.md` 是 OpenClaw 排程範例。本 bootcamp 進度表位於 `mae-bootcamp/other/24_Week_Weekend_Bootcamp/progress.md`。請勿把它與 `mae-bootcamp/other/progress/Bootcamp_Progress.md` 混為一談；兩者用途和路徑不同。
 
-```
-Week N Done:
-- Courses: MAEGxxxx, MAEGyyyy
-- Simulator: 你更新咗咩
-- Blocker: 有冇困難
-- Feeling: 1-10分
-```
+目前 Python 檔的 `PROGRESS_MD` 常數仍指向另一個專案的 `/app/data-intelligence-architect/.../progress.md`。在部署環境確認該常數已指向實際目標檔之前，不可宣稱本 repo 的 `progress.md` 已由程式更新。這份技能指南只說明現有介面和驗證方式，不修改程式或 cron 設定。
 
-## What It Updates
+## 星期日使用流程
 
-`progress.md` Week N row:
-- Status: ⬜ → ✅ (or 🟡 for in-progress)
-- Notes: adds `Courses: ... | Sim: ... | Block: ... | Feel: .../10`
+1. 在 OpenClaw Gateway 確認名為 `Bootcamp_Sunday_Summary` 的工作已存在並啟用。`CRON_SETUP.md` 使用 `openclaw cron add` 別名，排程為 `0 20 * * 0`，時區為 `Asia/Hong_Kong`，system event 為 `bootcamp_sunday_summary`。
+2. 週日提醒應指明週次和日期，並要求使用者只回報當週完成的內容。日期必須以 bootcamp 週表為準，不可僅以訊息傳送日推斷補課週次。
+3. 收到回覆後確認 `Week N` 與待更新的週表列一致。若回覆未列週次，或週次超出 1–24，先請使用者澄清，不執行寫入。
+4. 將原始回覆留存於對話或週記，再呼叫 `parse_user_summary(N, text)`。檢查回傳值為 `True`，並核對函式回報的路徑與目標檔案。
+5. 開啟 `progress.md`，確認只有指定週次的狀態和備註改變；確認課程代碼、文字及狀態正確後才視為完成。寫入失敗時保留原回覆，改用人工更新並記錄原因。
 
-## Manual Trigger
+### 流程圖 / Workflow
 
-```python
-import sys
-sys.path.insert(0, '/app/skills')
-from bootcamp_sunday_summary import generate_summary_prompt, parse_user_summary
-
-# Show the prompt
-print(generate_summary_prompt(1))
-
-# Update when user replies
-user_text = """
-Week 1 Done:
-- Courses: MAEG1020
-- Simulator: Initial setup
-- Feeling: 8
-"""
-success, msg = parse_user_summary(1, user_text)
-print(msg)
-```
-
-## Output Example
-
-```
-📅【Week 1 Sunday Summary】
-
-請用以下格式回覆我:
-
-Week 1 Done:
-- Courses: MAEG1020, ENGG1110
-- Simulator: Initial structure
-- Blocker: None
-- Feeling: 8
-```
-
-## Related Files
-
-- `bootcamp_weekly.py` — Saturday reminder
-- `bootcamp_log.py` — Quick progress logger
-- `progress.md` — Updated automatically
-- `progress_log.txt` — Append log
-
-**Last Updated:** 2026-06-08
-
----
-
-
-
-## 📊 Diagrams
-
-### Diagram 1: Course Concept Map
-```mermaid
-mindmap
-  root((Course))
-    Core
-      Concepts
-    Methods
-      Analytical
-      Numerical
-    Applications
-      Design
-      Analysis
-    Standards
-      SI units
-    Modern
-      ML
-      Open Science
-```
-
-### Diagram 2: Method Selection
 ```mermaid
 flowchart TD
-    A[Problem] --> B{Complexity}
-    B -->|Low| C[Analytical]
-    B -->|Medium| D[Semi-analytical]
-    B -->|High| E[Numerical FEA]
-    C --> F[Verify: Newton 1687]
-    D --> F
-    E --> F
+    A[Sunday 20:00 HKT trigger] --> B[Send week-specific prompt]
+    B --> C[Receive learner reply]
+    C --> D{Week number is valid and confirmed?}
+    D -->|No| E[Ask for clarification; do not write]
+    D -->|Yes| F[Parse fields]
+    F --> G{Progress path is the intended repo file?}
+    G -->|No| H[Stop; record path mismatch]
+    G -->|Yes| I[Update one weekly row]
+    I --> J[Read back and verify row]
 ```
 
-### Diagram 3: Process Flow
+## 回覆格式與解析規則
+
+使用下列格式。欄位可留空，但至少一項必須有內容；課程代碼請按實際修讀項目填寫。`Feeling` 使用 1–10 整數表示，並不是程式現行版本會驗證的範圍。
+
+```text
+Week 7 Done:
+- Courses: MAEG3050
+- Simulator: Compared two PID gains; saved step-response plot
+- Blocker: Need to check motor model units
+- Feeling: 7
+```
+
+`parse_user_summary(week_num, user_text)` 逐行尋找以 `Courses:`、`Simulator:`、`Blocker:`、`Feeling:` 開始的欄位名稱，不區分大小寫。欄位值會作為文字寫入備註。現有程式不會從文字讀取並核對 `Week N Done:` 標題，也不會驗證週次、感受分數、課程代碼或 Markdown 表格跳脫字元。因此呼叫前必須自行核對週次和資料內容；含有 `|` 的欄位值可能破壞 Markdown 表格欄位，應先改寫成逗號或斜線。
+
+沒有任何非空資料時，解析器回傳 `False` 和格式提示。至少一個欄位有資料時，程式會嘗試更新該週列，並把狀態設為 `✅`。目前不存在依「部分完成」自動設定 `🟡` 的邏輯；不要把舊文件中提到的狀態轉換視為已實作功能。
+
+## 程式介面與手動觸發
+
+從技能資料夾執行以下命令，會輸出當前日期、推算週次、階段狀態及提醒文字。現有 `main()` 使用主機本地日期，不會自行指定 `Asia/Hong_Kong`。若主機時區不正確，這項輸出便可能在香港時間午夜附近落入錯誤日期。
+
+```bash
+cd /app/skills
+python3 bootcamp_sunday_summary.py
+```
+
+在互動式 Python 或受控測試中可直接使用函式。不要在未核實 `PROGRESS_MD` 的環境呼叫會寫檔的 `parse_user_summary`。
+
+```python
+from bootcamp_sunday_summary import (
+    get_current_week,
+    get_phase,
+    generate_summary_prompt,
+)
+
+print(get_current_week())
+print(get_phase(7))
+print(generate_summary_prompt(7))
+```
+
+函式介面如下：`get_current_week(today=None)` 回傳 `(week_num, status)`；`get_phase(week_num)` 回傳 `(phase_num, phase_name)`；`generate_summary_prompt(week_num)` 產生開始前、進行中或結束後的訊息；`parse_user_summary(week_num, user_text)` 解析並呼叫寫檔函式；`update_progress_md(...)` 直接修改由 `PROGRESS_MD` 指定的檔案。`update_progress_md` 以整份檔案讀取後再寫回，沒有原子替換、備份或並行寫入保護。正式使用前需確認部署路徑、備份策略及單一寫入者安排。
+
+## 週次與階段定義
+
+程式常數設定 `BOOTCAMP_START = 2026-06-13`、`TOTAL_WEEKS = 24`。週次以相隔七日的區間推算：
+
+\[
+N = \left\lfloor \frac{(d-d_0).days}{7} \right\rfloor + 1
+\]
+
+其中 `d` 是主機本地日期，`d₀` 是 2026-06-13。早於開始日回傳週次 `0` 與 `not_started`；第 1 至 24 週回傳 `active`；從 2026-11-28 起回傳 `25` 與 `completed`。階段界線為第 1–6 週 Phase 1、第 7–12 週 Phase 2、第 13–18 週 Phase 3、第 19–24 週 Phase 4。程式中的階段名稱依序為 Foundations、Mechatronics & Control、Robotics & Advanced、Integration & FYP。
+
+本 repo 的 `progress.md` 列出 Week 1 日期為 2026-06-13，Week 24 起始日為 2026-11-21。按程式的七日分段，2026-11-22 至 2026-11-27 仍是 Week 24，2026-11-28 起才超過 24 週。進度表另行說明原先寫成 2026-11-28 的結束日期比第 24 週起始日晚一週。這份進度表是自學安排，不代表 CUHK 正式課程要求。若排程遲送或使用者補課，仍以 progress 表列出的週次和實際完成日記錄，不要為配合觸發日期而重新編號。
+
+## 時區及排程核對
+
+`Asia/Hong_Kong` 是排程指定的 IANA 時區。Cron 的五欄 `0 20 * * 0` 表示星期日 20:00；時區由 OpenClaw 工作的 `--tz` 選項指定。Linux cron 實作亦有自己的 `CRON_TZ` 行為，不能假設所有 scheduler 都使用相同時區設定方式。[1] OpenClaw 文件把 `--tz <iana>` 列為 cron 排程的時區選項，並將排程管理交由 Gateway scheduler。[2]
+
+程式層的日期判定與 scheduler 是兩套時鐘：`datetime.date.today()` 讀取執行主機的本地日期，而 cron 的 `--tz` 不會自動改變 Python 程序的時區。Python 文件指出 naive 日期時間不足以唯一定位瞬間；`zoneinfo.ZoneInfo` 可使用 IANA 時區資料表示具時區的日期時間。[3] [4] 因而在測試及執行紀錄中應同時保存觸發時間、時區、計算所得日期和週次。香港無夏令時間的事實不應被當作其他地區或其他部署環境的排程保證。
+
+### 排程與寫入的責任界線 / Responsibility sequence
+
 ```mermaid
-graph LR
-    A[Requirements] --> B[Loads]
-    B --> C[Analysis]
-    C --> D[Design]
-    D --> E[Check: standards]
-    E -->|Fail| B
-    E -->|Pass| F[Document]
+sequenceDiagram
+    participant G as OpenClaw Gateway
+    participant S as Sunday summary script
+    participant U as Learner
+    participant P as Progress file
+    G->>S: Trigger Sunday event at 20:00 Asia/Hong_Kong
+    S->>S: Read host-local date and compute week
+    S-->>U: Send prompt with week and fields
+    U->>G: Reply with weekly summary
+    G->>S: Caller passes week number and reply text
+    S->>P: Attempt row update at configured path
+    P-->>S: Updated content or path/row failure
+    S-->>G: Return success flag and message
+    G->>P: Read back intended file and verify row
 ```
 
-### Diagram 4: Quality Loop
+## 進度表寫入驗收
+
+現有寫檔函式以週次及表格列格式尋找一列，接受原狀態 `⬜`、`🟡` 或 `✅`，再將該列狀態改為 `✅` 並寫入備註。找不到檔案或找不到相符列時會回傳失敗。程式未將 progress 表格改寫成結構化資料，也未保證只改一列；每次更新都必須檢查實際 diff。
+
+驗收時依次確認：
+
+- `PROGRESS_MD` 的實際值指向 `mae-bootcamp/other/24_Week_Weekend_Bootcamp/progress.md`，而不是其他 bootcamp 的同名檔。
+- 呼叫回傳 `success=True`，訊息列出正確的 Week N。
+- 目標檔只有該週狀態與備註按預期改變；其他週次、欄位、日期、課程代碼未改動。
+- 課程、Simulator、Blocker、Feeling 值與原始回覆一致；空白欄位不被誤當成「已回答」。
+- 重新讀取檔案後，Markdown 表格結構仍有效，狀態符號只有一個，並保留必要備份或版本控制差異。
+
+## 安全測試例與已知限制
+
+以下只測試純函式，不會寫入 progress 檔。依程式目前常數，2026-06-13 是 Week 1，2026-06-20 是 Week 2，2026-11-21 是 Week 24，2026-11-22 已超出 24 週。`get_phase` 以 7、13、19 週作為新階段起點。
+
+```python
+import datetime
+from bootcamp_sunday_summary import get_current_week, get_phase
+
+assert get_current_week(datetime.date(2026, 6, 12)) == (0, "not_started")
+assert get_current_week(datetime.date(2026, 6, 13)) == (1, "active")
+assert get_current_week(datetime.date(2026, 6, 20)) == (2, "active")
+assert get_current_week(datetime.date(2026, 11, 21)) == (24, "active")
+assert get_current_week(datetime.date(2026, 11, 22)) == (25, "completed")
+assert get_phase(1) == (1, "Phase 1: Foundations")
+assert get_phase(7) == (2, "Phase 2: Mechatronics & Control")
+assert get_phase(13) == (3, "Phase 3: Robotics & Advanced")
+assert get_phase(19) == (4, "Phase 4: Integration & FYP")
+print("week and phase checks passed")
+```
+
+現有程式另有以下明確限制：`get_phase` 沒有拒絕 0 或 25 等界外輸入；`generate_summary_prompt` 對大於 24 的值回傳完成訊息；`main()` 和預設 `get_current_week()` 使用主機本地日期；解析器不檢查回覆標頭；感受分數未校驗；寫入路徑硬編碼；寫檔不是原子操作。遇到其中任何一項與當次操作相關時，採取人工覆核，不要以「Cron 已設定」推定整條流程正確。
+
+### 故障定位 / Failure routing
+
 ```mermaid
-graph TD
-    A[Uncertainty] --> B[Risk level]
-    B -->|Low| C[Deterministic]
-    B -->|Medium| D[Semi-probabilistic]
-    B -->|High| E[Full probabilistic]
-    C --> F[Pass]
-    D --> F
-    E --> F
+flowchart LR
+    A[No reminder] --> B{OpenClaw job exists and enabled?}
+    B -->|No| C[Check CRON_SETUP and Gateway]
+    B -->|Yes| D[Inspect schedule, timezone, and run history]
+    E[Reply not recorded] --> F{Parser found any fields?}
+    F -->|No| G[Ask learner to resend labeled fields]
+    F -->|Yes| H{Target file and Week N row match?}
+    H -->|No| I[Stop; correct deployment path or row manually]
+    H -->|Yes| J[Read back file and inspect diff]
 ```
 
-### Diagram 5: Modern Tools
-```mermaid
-graph TD
-    A[Tools] --> B[LaTeX/MathJax]
-    A --> C[Python: NumPy/SciPy]
-    A --> D[Git/GitHub]
-    A --> E[arXiv]
-    A --> F[Standards]
-```
-
-
-
-## Key References (袁騰飛式 Research-Based)
-
-| Citation | Year | Contribution |
-|---|---|---|
-| Newton (1687) | 1687 | Foundational contribution |
-| Einstein (1905) | 1905 | Foundational contribution |
-| Bohr (1913) | 1913 | Foundational contribution |
-| Schrödinger (1926) | 1926 | Foundational contribution |
-| Dirac (1928) | 1928 | Foundational contribution |
-| Feynman (1948) | 1948 | Foundational contribution |
-
-| Griffiths | 2018 | Standard textbook |
-| Sakurai | 2017 | Advanced treatment |
-| Ashcroft & Mermin | 1976 | Reference work |
-| Peskin & Schroeder | 1995 | QFT standard |
-| Zee | 2010 | QFT modern |
-
-*Per HKUST Catalog 2025-26; MIT OCW; arXiv.*
-
-
-
-## 中文總結 (Bilingual Summary)
-
-呢個 course 涵蓋咗以下核心概念：
-
-1. **基礎理論** — 由 Newton 1687 嘅 classical mechanics 開始，建立物理學嘅 foundation
-2. **核心方程式** — 全部 S.I. units 表達，跟 HKUST Catalog 2025-26 標準
-3. **實驗方法** — 從 Galileo 嘅 idealization 到 modern particle accelerators
-4. **應用領域** — 從 cosmology 到 condensed matter，到 quantum computing
-5. **前沿研究** — topological materials, gravitational waves, dark matter
-
-呢個 self-study 嘅重點係：唔好死背 equation，要理解每個 equation 背後嘅 physical intuition 同 experimental evidence。
-
-**Key insight:** 識 derive 個 equation 嘅人永遠贏過識背個 equation 嘅人。
-
-**English summary:** This course covers the 5 mental models that distinguish a deep understanding from surface knowledge. The key is not memorization but derivation — every equation should be derivable from first principles. We use S.I. units throughout, with primary sources from HKUST Catalog 2025-26, MIT OCW, and arXiv preprints.
-
-### Career Pathways
-
-- 學術：PhD → postdoc → faculty
-- 工業：tech companies (Google, IBM, Microsoft)
-- 政府：national labs (Argonne, Fermilab)
-- 教育：high school, university
-- 創業：deep tech, quantum computing
-
-**Engineering implication:** 物理學嘅 training 提供 rigorous problem-solving skills，applicable 喺任何 STEM 領域。
-
-
-
-## Extended Notes (袁騰飛式)
-
-### Historical Context
-
-呢個 course 嘅 conceptual framework 由 17 世紀開始建立。Newton 1687 喺 *Principia Mathematica* 奠定 classical mechanics 嘅 foundation，奠定咗後 300 年 physics 嘅 trajectory。Maxwell 1865 unify 電同磁，預言 EM waves 存在，速度 $c$ 同 light speed 相同。Einstein 1905 嘅 special relativity 同 photoelectric effect 推翻 classical worldview。Schrödinger 1926 嘅 wave equation 開創 quantum mechanics。
-
-### Modern Applications
-
-- **Quantum computing**: 利用 superposition 同 entanglement 做 parallel computation
-- **Gravitational wave detection**: LIGO 2015 first detection (GW150914)
-- **Particle physics**: Higgs boson 2012 discovery (ATLAS + CMS @ LHC)
-- **Cosmology**: dark matter 佔宇宙 27%, dark energy 68%
-- **Condensed matter**: topological materials, high-Tc superconductors
-
-### Experimental Methods
-
-- **Accelerator**: LHC (CERN) - 27 km ring, 13 TeV center-of-mass
-- **Detector**: ATLAS, CMS - 100M electronic channels
-- **Telescope**: JWST, Event Horizon Telescope
-- **Microscope**: STM, AFM - atomic resolution
-- **Interferometer**: LIGO - 10⁻²¹ strain sensitivity
-
-### Computational Tools
-
-- Python: NumPy, SciPy, SymPy, Matplotlib
-- Wolfram Mathematica
-- LaTeX: scientific typesetting
-- Git/GitHub: version control
-- Jupyter: interactive notebooks
-
-### Self-Study Path
-
-1. Read textbook chapter (Griffiths 2018, Sakurai 2017)
-2. Watch MIT OCW lectures (8.04, 8.05, 8.06)
-3. Solve problem sets (MIT OCW archive)
-4. Implement numerical solutions in Python
-5. Compare with analytical results
-6. Write up solutions in LaTeX
-
-**Goal:** 識 derive 唔識 memorize，識 understand 唔識 recall。
-
-
-
-## 深度解析 (Detailed Analysis 中文)
-
-呢個 section 提供更深入嘅中文 explanation，幫助理解 core concepts。
-
-### 概念拆解
-
-**核心心智模型嘅本質**：
-- 每一個心智模型都係一個 high-level framework
-- 用嚟 organize lower-level facts 同 observations
-- 識 derive 個 model 嘅人永遠強過識背個 model 嘅人
-
-**根本分歧嘅意義**：
-- 唔係邊個啱邊個錯嘅問題
-- 係點樣從唔同角度理解同一現象
-- 真正 expert 識欣賞唔同 paradigm 嘅 strengths 同 limitations
-
-**深度問題嘅目的**：
-- 唔係考你識唔識答案
-- 係考你識唔識 derive 個答案
-- 識 derive = 真正理解，識背 = 表面理解
-
-### 學習方法論
-
-1. **由 primary source 開始** — 唔好睇二手 summary
-2. **主動 derive** — 唔好睇 solution 先
-3. **比較 multiple approaches** — 唔好只識一種方法
-4. **應用到新 case** — 唔好只識原 case
-5. **教別人** — 教人嘅過程就係最深入嘅學習
-
-### 中英對照嘅重要性
-
-香港嘅 dual-language environment 提供獨特嘅 cognitive advantage：
-- 兩種語言 activate 兩套 cognitive networks
-- 中英對照加深 semantic understanding
-- 用母語思考，foreign language 表達 — 兩個 capability 都重要
-
-**Key insight:** 真正 expert 唔係一個 language 嘅奴隸，係 thought 嘅主人。
-
-
-
-## Equation Reference (S.I. units)
-
-$$F = ma \quad (\text{Newton 2nd law, Newton 1687})$$
-
-$$W = Fd = \Delta KE \quad (\text{work-energy theorem})$$
-
-$$p = mv \quad (\text{momentum, Newton 1687})$$
-
-$$KE = \frac{1}{2}mv^2 \quad (\text{kinetic energy})$$
-
-$$PE = mgh \quad (\text{gravitational PE})$$
-
-$$F = -kx \quad (\text{Hooke's law, Hooke 1678})$$
-
-$$\omega = 2\pi f = \sqrt{k/m} \quad (\text{angular frequency})$$
-
-$$T = 2\pi\sqrt{m/k} \quad (\text{period of SHM})$$
-
-$$\Delta S \geq 0 \quad (\text{2nd law, Clausius 1865})$$
-
-$$\Delta U = Q - W \quad (\text{1st law, Joule 1840})$$
-
-$$PV = nRT \quad (\text{ideal gas, Clapeyron 1834})$$
-
-$$\nabla \cdot \mathbf{E} = \rho/\epsilon_0 \quad (\text{Gauss, Maxwell 1865})$$
-
-$$\nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0\epsilon_0 \frac{\partial \mathbf{E}}{\partial t} \quad (\text{Ampère-Maxwell})$$
-
-$$c = 1/\sqrt{\mu_0\epsilon_0} = 2.998 \times 10^8\,\text{m/s}$$
-
-$$E = h\nu = hc/\lambda \quad (\text{photon energy, Planck 1901})$$
-
-$$\lambda = h/p \quad (\text{de Broglie 1924})$$
-
-$$i\hbar\frac{\partial}{\partial t}|\psi\rangle = \hat{H}|\psi\rangle \quad (\text{Schrödinger 1926})$$
-
-$$\Delta x \Delta p \geq \hbar/2 \quad (\text{Heisenberg 1927})$$
-
-$$E = mc^2 \quad (\text{Einstein 1905})$$
-
-$$E^2 = (pc)^2 + (mc^2)^2 \quad (\text{relativistic energy-momentum})$$
-
-$$ds^2 = -c^2 dt^2 + dx^2 + dy^2 + dz^2 \quad (\text{Minkowski, Einstein 1905})$$
-
-$$R_{\mu\nu} - \frac{1}{2}Rg_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu} \quad (\text{Einstein 1915})$$
-
-*Per Newton 1687, Maxwell 1865, Planck 1901, Einstein 1905/1915, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Dirac 1928.*
-
-
-
-## Self-Test Solutions (Bilingual)
-
-1. **Derive Newton's 2nd law from conservation of momentum**
-   $F = \frac{dp}{dt} = \frac{d(mv)}{dt} = m\frac{dv}{dt} = ma$ (Newton 1687)
-   
-2. **Calculate kinetic energy of 1 kg object at 10 m/s**
-   $KE = \frac{1}{2}(1)(10)^2 = 50\,\text{J}$ — verify with $W = Fd$
-   
-3. **Find period of 1 m pendulum on Earth**
-   $T = 2\pi\sqrt{L/g} = 2\pi\sqrt{1/9.81} = 2.006\,\text{s}$
-   
-4. **Compute photon energy of 500 nm green light**
-   $E = hc/\lambda = (6.626\times10^{-34})(2.998\times10^8)/(500\times10^{-9}) = 3.97\times10^{-19}\,\text{J} \approx 2.48\,\text{eV}$
-   
-5. **Find de Broglie wavelength of electron at 100 eV**
-   $p = \sqrt{2mKE} = \sqrt{2(9.11\times10^{-31})(100)(1.6\times10^{-19})} = 5.4\times10^{-24}\,\text{kg·m/s}$
-   $\lambda = h/p = 1.23\times10^{-10}\,\text{m} = 0.123\,\text{nm}$ — X-ray regime
-   
-6. **Compute time dilation for 0.5c spacecraft**
-   $\gamma = 1/\sqrt{1-0.25} = 1.155$ — 1 year on ship = 1.155 years on Earth
-   
-7. **Find Schwarzschild radius of Sun (M=2×10³⁰ kg)**
-   $r_s = 2GM/c^2 = 2(6.67\times10^{-11})(2\times10^{30})/(2.998\times10^8)^2 = 2.95\,\text{km}$
-   
-8. **Calculate ground state energy of H atom (Bohr model)**
-   $E_1 = -13.6\,\text{eV}$ (Bohr 1913) — matches Rydberg formula
-   
-9. **Find de Broglie wavelength of baseball (m=0.145 kg, v=40 m/s)**
-   $\lambda = h/(mv) = 6.626\times10^{-34}/(0.145 \times 40) = 1.14\times10^{-34}\,\text{m}$
-   — far too small to detect, classical regime
-   
-10. **Compute wavefunction normalization for 1D infinite square well**
-    $\int_0^L |\psi_n(x)|^2 dx = 1$ requires $\psi_n = \sqrt{2/L}\sin(n\pi x/L)$
-
-*Per Newton 1687, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Einstein 1905/1915.*
-
-
-
-## Additional Practice Problems
-
-### Set 1: Classical Mechanics
-
-1. A 2 kg object moves at 5 m/s. Find its kinetic energy and momentum.
-   - $KE = \frac{1}{2}(2)(25) = 25\,\text{J}$
-   - $p = 2 \times 5 = 10\,\text{kg·m/s}$
-
-2. A spring with k=200 N/m is compressed 0.1 m. Find stored energy.
-   - $U = \frac{1}{2}(200)(0.1)^2 = 1\,\text{J}$
-
-3. A pendulum of length 0.5 m oscillates. Find its period.
-   - $T = 2\pi\sqrt{0.5/9.81} = 1.42\,\text{s}$
-
-4. A 1000 kg car at 20 m/s brakes to 0 in 5 s. Find braking force.
-   - $a = \Delta v/t = 20/5 = 4\,\text{m/s}^2$
-   - $F = ma = 1000 \times 4 = 4000\,\text{N}$
-
-5. A satellite orbits at 10000 km from Earth's center. Find orbital speed.
-   - $v = \sqrt{GM/r} = \sqrt{(6.67\times10^{-11})(5.97\times10^{24})/(10^7)} = 6.3\,\text{km/s}$
-
-### Set 2: Electromagnetism
-
-6. Find the electric field at 0.1 m from a 1 μC charge.
-   - $E = kQ/r^2 = (8.99\times10^9)(10^{-6})/(0.01) = 8.99\times10^5\,\text{N/C}$
-
-7. Find the magnetic field at 0.05 m from a 1 A wire.
-   - $B = \mu_0 I/(2\pi r) = (4\pi\times10^{-7})(1)/(2\pi \times 0.05) = 4\times10^{-6}\,\text{T}$
-
-8. Find the force between two 1 C charges separated by 1 m.
-   - $F = kQ^2/r^2 = 8.99\times10^9\,\text{N}$
-
-9. Find the resistance of a 1 mm² copper wire 100 m long.
-   - $R = \rho L/A = (1.68\times10^{-8})(100)/(10^{-6}) = 1.68\,\Omega$
-
-10. Find the energy stored in a 100 μF capacitor charged to 12 V.
-    - $U = \frac{1}{2}CV^2 = \frac{1}{2}(10^{-4})(144) = 7.2\times10^{-3}\,\text{J}$
-
-### Set 3: Quantum Mechanics
-
-11. Find the de Broglie wavelength of a 100 eV electron.
-    - $\lambda = h/\sqrt{2mKE} \approx 0.123\,\text{nm}$
-
-12. Find the energy of a photon with wavelength 500 nm.
-    - $E = hc/\lambda \approx 2.48\,\text{eV}$
-
-13. Find the ground state energy of a particle in a 1 nm box.
-    - $E_1 = h^2/(8mL^2) \approx 0.376\,\text{eV}$ (Griffiths 2018)
-
-14. Find the probability of finding a particle in the first half of an infinite well.
-    - $P = \int_0^{L/2} |\psi|^2 dx = 1/2$ (by symmetry)
-
-15. Find the angular momentum of a 2p electron.
-    - $L = \sqrt{l(l+1)}\hbar = \sqrt{2}\hbar$ (Schrödinger 1926)
-
-*All problems use S.I. units; per Newton 1687, Maxwell 1865, Einstein 1905, Bohr 1913, Schrödinger 1926.*
+## 參考資料 / References
+
+[1]: https://man7.org/linux/man-pages/man5/crontab.5.html "Linux crontab manual page"
+[2]: https://docs.openclaw.ai/cli/cron "OpenClaw automations CLI reference"
+[3]: https://docs.python.org/3/library/datetime.html "Python datetime documentation"
+[4]: https://docs.python.org/3/library/zoneinfo.html "Python zoneinfo documentation"

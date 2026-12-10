@@ -1,466 +1,150 @@
 # Cron Jobs Setup — 24-Week Weekend Bootcamp
 
-To enable all 3 bootcamp features, run these cron jobs:
+## Purpose and operating boundary / 用途與操作界線
 
-## 1. Weekly Saturday Reminder (with Phase Switch alerts)
+This guide configures OpenClaw reminders for the 24-week weekend bootcamp. It covers the Saturday weekly prompt, Sunday reflection prompt, optional weekday review, and manual progress logging. It is an operations guide, not a course note. / 本指南說明如何為 24 週週末訓練營設定 OpenClaw 提醒，包括星期六週計劃、星期日回顧、可選的平日複習，以及手動記錄進度。這是操作指南，不是課程講義。
+
+The configured bootcamp start date in the existing helper scripts is **Saturday 2026-06-13**. Week 24 starts on **Saturday 2026-11-21** and ends on **Sunday 2026-11-22**. The cycle has passed. Do not treat the commands below as a fresh run plan: recurring jobs would continue firing, while the helper scripts would report the bootcamp as completed. To run a new cohort, update and test its dates and event handling first. / 現有輔助腳本設定的訓練營開始日是 **2026-06-13（星期六）**。第 24 週由 **2026-11-21（星期六）**開始，並於 **2026-11-22（星期日）**結束。這一期已結束。不要把以下命令當作新一期的直接啟動計劃：週期工作會持續觸發，而輔助腳本會回報訓練營已完成。新一期開始前，先更新並測試日期及事件處理方式。
+
+OpenClaw cron stores a schedule and a payload. A `--system-event` payload wakes the owning agent's main session; it does **not** invoke a Python file by itself. The agent must already have instructions for handling `bootcamp_weekly`, `bootcamp_sunday_summary`, and `bootcamp_daily`, or the job will only raise an event. [1] [2] / OpenClaw cron 儲存排程及 payload。`--system-event` 會喚醒所屬 agent 的主 session，**不會**自行執行 Python 檔案。Agent 必須已有處理 `bootcamp_weekly`、`bootcamp_sunday_summary` 及 `bootcamp_daily` 的指示，否則工作只會送出事件。[1] [2]
+
+## Schedule and week boundaries / 排程與週次邊界
+
+All times below use the IANA timezone `Asia/Hong_Kong` (UTC+08:00). The five-field cron expressions mean 09:00 every Saturday, 20:00 every Sunday, and 20:00 Monday through Friday. OpenClaw evaluates `--tz` cron schedules in the named timezone. [1] / 以下時間均使用 IANA 時區 `Asia/Hong_Kong`（UTC+08:00）。五欄 cron 表達式分別代表每星期六 09:00、星期日 20:00，以及星期一至五 20:00。OpenClaw 會按 `--tz` 指定時區計算排程。[1]
+
+| Job / 工作 | Cron | Local time / 本地時間 | Event / 事件 | Status / 狀態 |
+|---|---|---|---|---|
+| `24Week_Bootcamp_Weekly` | `0 9 * * 6` | Saturday 09:00 | `bootcamp_weekly` | Core / 基本 |
+| `Bootcamp_Sunday_Summary` | `0 20 * * 0` | Sunday 20:00 | `bootcamp_sunday_summary` | Core / 基本 |
+| `Bootcamp_Daily_Review` | `0 20 * * 1-5` | Mon–Fri 20:00 | `bootcamp_daily` | Optional / 可選 |
+
+For the 2026-06-13 start date, phase-start weeks are 1, 7, 13, and 19. Their Saturdays are 2026-06-13, 2026-07-25, 2026-09-05, and 2026-10-17. This matches the phase boundaries in `skill/bootcamp_weekly.py` and the bootcamp map's six-week phase structure. The 24th Saturday is 2026-11-21; the original note of 2026-11-28 was one week late. / 以 2026-06-13 為開始日，第 1、7、13、19 週是階段起始週；對應星期六為 2026-06-13、2026-07-25、2026-09-05、2026-10-17。這與 `skill/bootcamp_weekly.py` 的階段邊界及訓練營地圖每階段六週的安排一致。第 24 個星期六是 2026-11-21；舊文件所寫的 2026-11-28 晚了一週。
+
+```mermaid
+flowchart LR
+  Sat[Saturday 09:00 HKT<br/>bootcamp_weekly] --> Main[Owning agent main session]
+  Sun[Sunday 20:00 HKT<br/>bootcamp_sunday_summary] --> Main
+  Weekday[Mon-Fri 20:00 HKT<br/>bootcamp_daily optional] --> Main
+  Main --> Handler{Matching event handler configured?}
+  Handler -->|Yes| Skill[Run or compose the intended reminder]
+  Handler -->|No| EventOnly[Event arrives; no Python is run]
+```
+
+## Check prerequisites / 檢查先決條件
+
+Run these commands in the environment that hosts the OpenClaw Gateway. The CLI requires a running Gateway and the caller needs `operator.admin` authority for schedule changes. [2] / 請在運行 OpenClaw Gateway 的環境執行以下命令。CLI 需要 Gateway 正在運行；修改排程需要 `operator.admin` 權限。[2]
 
 ```bash
-openclaw cron add \
+openclaw --version
+openclaw cron --help
+openclaw cron list --all
+```
+
+The current repository stores the scripts in `mae-bootcamp/other/24_Week_Weekend_Bootcamp/skill/`. The helper files are `bootcamp_weekly.py`, `bootcamp_sunday_summary.py`, and `bootcamp_log.py`. Their event names are not registered by cron itself. Verify how the owning agent maps each event to an action before creating jobs. / 本 repo 將腳本放在 `mae-bootcamp/other/24_Week_Weekend_Bootcamp/skill/`，包括 `bootcamp_weekly.py`、`bootcamp_sunday_summary.py` 及 `bootcamp_log.py`。Cron 本身不會替這些事件名稱註冊處理器。建立工作前，先確認所屬 agent 如何把各事件對應到動作。
+
+The two Python progress helpers currently hard-code `/app/data-intelligence-architect/ire-bootcamp/24_Week_Weekend_Bootcamp/` for progress data. That is not this repository's location. The matching files in this repo are `mae-bootcamp/other/24_Week_Weekend_Bootcamp/progress.md` and `progress_log.txt`. Do not claim that a helper updated this repo unless its configured paths have been reconciled and a write test has passed. This guide does not change those scripts. / 兩個 Python 進度輔助程式目前把資料路徑寫死為 `/app/data-intelligence-architect/ire-bootcamp/24_Week_Weekend_Bootcamp/`，與本 repo 不同。本 repo 對應檔案是 `mae-bootcamp/other/24_Week_Weekend_Bootcamp/progress.md` 和 `progress_log.txt`。除非路徑已調整且寫入測試通過，否則不要宣稱輔助程式已更新本 repo。本指南不修改那些腳本。
+
+## Add the three recurring jobs / 建立三項週期工作
+
+The following commands reproduce the configured schedule. They create recurring jobs; they do not set an end date. Because the 2026 cycle is over, use them only after adapting the bootcamp date logic and confirming the event handler for the intended cohort. `openclaw cron` remains an alias for `openclaw automations`. [1] [2] / 以下命令重現已設定的排程。它們會建立沒有結束日期的週期工作。由於 2026 期已結束，只有在更新新一期的日期邏輯並確認事件處理器後才可使用。`openclaw cron` 仍是 `openclaw automations` 的別名。[1] [2]
+
+```bash
+openclaw cron add "0 9 * * 6" \
   --name "24Week_Bootcamp_Weekly" \
-  --cron "0 9 * * 6" \
   --tz "Asia/Hong_Kong" \
-  --system-event "bootcamp_weekly" \
-  --wake now
-```
+  --system-event "bootcamp_weekly"
 
-**What it does:**
-- Sends weekly focus + tasks every Saturday 9:00 AM HKT
-- Auto-detects phase start weeks (1, 7, 13, 19) and adds Phase Switch alert
-- Generates Saturday & Sunday dates for the week
-
-## 2. Sunday Summary Reminder
-
-```bash
-openclaw cron add \
+openclaw cron add "0 20 * * 0" \
   --name "Bootcamp_Sunday_Summary" \
-  --cron "0 20 * * 0" \
   --tz "Asia/Hong_Kong" \
-  --system-event "bootcamp_sunday_summary" \
-  --wake now
-```
+  --system-event "bootcamp_sunday_summary"
 
-**What it does:**
-- Sends Sunday 8:00 PM HKT reminder asking for week summary
-- Asks for: Courses, Simulator updates, Blockers, Feeling (1-10)
-- Parses user response + auto-updates `progress.md`
-
-## 3. Weekday Daily Review Reminder (optional)
-
-```bash
-openclaw cron add \
+# Optional weekday review / 可選平日複習
+openclaw cron add "0 20 * * 1-5" \
   --name "Bootcamp_Daily_Review" \
-  --cron "0 20 * * 1-5" \
   --tz "Asia/Hong_Kong" \
-  --system-event "bootcamp_daily" \
-  --wake now
+  --system-event "bootcamp_daily"
 ```
 
-**What it does:**
-- Mon-Fri 8:00 PM HKT light review prompt
-- Suggests 15-30 min review activities
-- No pressure — easy to skip
+OpenClaw's official quick start uses a positional schedule followed by payload options. `--tz` applies to cron schedules. The older `--wake now` option is not needed for these recurring jobs; the current documented interface treats system-event jobs as main-session events. Check the installed CLI's `--help` if its version differs from the online documentation. [1] [2] / OpenClaw 官方快速入門使用位置參數排程，後接 payload 選項；`--tz` 適用於 cron 排程。這些週期工作不需要舊命令中的 `--wake now`；現行文件把 system-event 工作定義為主 session 事件。若安裝版本與線上文件不同，請以該版本的 `--help` 為準。[1] [2]
 
-## 4. Quick Progress Logger (manual)
-
-No cron needed. Run as needed:
+Do not rerun `add` blindly: it can create duplicate schedules. Inspect existing jobs first. After adding, list jobs and verify the displayed name, enabled state, timezone, and next-run time. / 不要未檢查就重複執行 `add`，否則可能建立重複排程。先查看現有工作；建立後再次列出，核對名稱、啟用狀態、時區及下次執行時間。
 
 ```bash
-# Quick mode
-python3 /app/skills/bootcamp_log.py "Week 3 Done: MAEG3050 + improved PID"
+openclaw cron list --all
+```
 
-# Detailed mode (auto-updates progress.md)
-python3 /app/skills/bootcamp_log.py --week 3 \
+## Test, inspect, and stop / 測試、檢查與停止
+
+A manual run is useful for checking that a configured handler responds. It bypasses the schedule, so perform it only when an immediate event is safe. Use the job ID shown by `list`; the CLI accepts IDs for run and history commands. [3] / 手動執行可用來檢查已設定的處理器是否有回應。它會跳過排程，因此只有在立即送出事件安全時才執行。使用 `list` 顯示的工作 ID；CLI 的執行及歷史命令均使用 ID。[3]
+
+```bash
+openclaw cron run <job-id> --wait --wait-timeout 2m
+openclaw cron runs <job-id> --limit 10
+```
+
+A queued or successful event is not proof that a Python script wrote to `progress.md`. Check the visible reminder, the run result, and the target file separately. If testing the progress helper, use a disposable copy or a deliberate test row and confirm the exact output path before allowing writes. / 事件已排入佇列或成功，不代表 Python 腳本已寫入 `progress.md`。請分別檢查提醒內容、執行結果及目標檔案。測試進度輔助程式時，使用暫存副本或明確的測試資料列，並在允許寫入前確認實際輸出路徑。
+
+Pause a recurring job without deleting it, or remove it when it is no longer needed: [3] / 暫停週期工作但保留設定，或在不再需要時刪除：[3]
+
+```bash
+openclaw cron disable <job-id>
+openclaw cron enable <job-id>
+openclaw cron remove <job-id>
+```
+
+Since this cohort ended on 2026-11-22, disable or remove any jobs still running for that cohort. If the original scripts continue to calculate weeks from 2026-06-13, simply re-enabling them will not create a new cohort; the scripts and progress storage need a separately reviewed update. / 這一期於 2026-11-22 結束；若仍有該期工作的排程，請停用或刪除。若原腳本仍以 2026-06-13 計算週次，重新啟用不會建立新一期；腳本及進度儲存路徑須另行檢視與更新。
+
+```mermaid
+sequenceDiagram
+  participant Op as Operator
+  participant CLI as OpenClaw CLI
+  participant GW as Gateway scheduler
+  participant Agent as Owning agent
+  participant File as Bootcamp progress file
+  Op->>CLI: add cron schedule and system event
+  CLI->>GW: persist recurring job
+  GW-->>CLI: job ID and next run
+  GW->>Agent: deliver event at scheduled time
+  Agent->>Agent: resolve configured event handler
+  Agent->>File: write only if handler and path are valid
+  Op->>CLI: inspect job and run history
+```
+
+## Manual progress logging / 手動記錄進度
+
+The repository copy of `bootcamp_log.py` documents quick and detailed modes. The examples below describe its interface, but the current hard-coded paths point outside this repo. Do not run a write-producing example until the path issue is resolved in the intended runtime. `--show` also reads from that configured external path. / Repo 中的 `bootcamp_log.py` 說明了快速及詳細模式。以下例子展示其介面，但目前硬編碼路徑指向本 repo 以外。未在預定執行環境解決路徑問題前，不要執行會寫入的例子。`--show` 同樣會從該外部路徑讀取。
+
+```bash
+# Quick note; logs to the helper's configured progress_log.txt
+python3 mae-bootcamp/other/24_Week_Weekend_Bootcamp/skill/bootcamp_log.py \
+  "Week 3: MAEG3050 PID tuning; record the test result"
+
+# Detailed fields supported by the script
+python3 mae-bootcamp/other/24_Week_Weekend_Bootcamp/skill/bootcamp_log.py \
+  --week 3 \
   --courses MAEG3050,MAEG2020 \
   --sim "PID tuning" \
-  --blocker "math heavy" \
+  --blocker "model response is oscillatory" \
   --feeling 8 \
-  --status ✅
+  --status "🟡"
 
-# Show recent logs
-python3 /app/skills/bootcamp_log.py --show
+# Display recent entries from the configured log
+python3 mae-bootcamp/other/24_Week_Weekend_Bootcamp/skill/bootcamp_log.py --show
 ```
 
-## Cron Schedule Summary
+`--feeling` is recorded as text in a `/10` field; the script does not validate a 1–10 range. `--status` is inserted into the progress row. The script does not accept a documented `--quick` option even though its usage text mentions one. Use the positional quick-note form above, or verify the installed script before using any other option. / `--feeling` 會以 `/10` 文字格式記錄；腳本不會驗證數值是否在 1–10 之間。`--status` 會寫進進度表列。雖然 usage 說明提到 `--quick`，腳本實際上沒有處理這個選項。請使用上述純文字快速記錄格式，或先檢查實際安裝的腳本再用其他參數。
 
-| Cron | Time | Day | Purpose |
-|------|------|-----|---------|
-| `24Week_Bootcamp_Weekly` | 9:00 AM HKT | Saturday | Weekly focus + Phase Switch |
-| `Bootcamp_Sunday_Summary` | 8:00 PM HKT | Sunday | Summary + progress.md update |
-| `Bootcamp_Daily_Review` | 8:00 PM HKT | Mon-Fri | Light review prompt (optional) |
+## Troubleshooting / 故障排除
 
-## All-in-one Setup Script
+- **No job appears:** run `openclaw cron list --all`; confirm that the CLI connects to the intended running Gateway and that the creating account has admin authority. / **列表沒有工作：** 執行 `openclaw cron list --all`；確認 CLI 連到預期的 Gateway，且建立者有管理權限。
+- **Job runs but no message appears:** inspect `openclaw cron runs <job-id> --limit 10`, then check the owning agent's main-session event handling and its delivery configuration. A `system-event` does not itself choose or execute a Python script. [2] [3] / **工作已執行但沒有提醒：** 檢查 `openclaw cron runs <job-id> --limit 10`，再檢查所屬 agent 的主 session 事件處理及訊息傳送設定。`system-event` 本身不會選擇或執行 Python 腳本。[2] [3]
+- **Wrong run time:** confirm the job has `Asia/Hong_Kong` as its cron timezone. Cron without `--tz` uses the Gateway host timezone. [1] / **執行時間錯誤：** 確認 cron 時區是 `Asia/Hong_Kong`。未指定 `--tz` 時會使用 Gateway 主機時區。[1]
+- **Progress does not change:** verify the actual helper path, row format, week number, and write permissions. The current helper's absolute path targets a different repository. / **進度沒有更新：** 檢查輔助程式實際路徑、資料列格式、週次及寫入權限。目前輔助程式的絕對路徑指向另一個 repo。
+- **Old cohort keeps sending completion reminders:** disable or remove its recurring jobs. The weekly helper reports completion after week 24 but does not disable the cron schedule. / **舊一期持續傳送完成提醒：** 停用或刪除其週期工作。每週輔助程式在第 24 週後會回報完成，但不會停用 cron 排程。
 
-Save this as `setup_bootcamp_crons.sh`:
+## References
 
-```bash
-#!/bin/bash
-# Setup all 24-Week Bootcamp cron jobs
-
-# 1. Weekly Saturday reminder
-openclaw cron add --name "24Week_Bootcamp_Weekly" \
-  --cron "0 9 * * 6" --tz "Asia/Hong_Kong" \
-  --system-event "bootcamp_weekly" --wake now
-
-# 2. Sunday summary
-openclaw cron add --name "Bootcamp_Sunday_Summary" \
-  --cron "0 20 * * 0" --tz "Asia/Hong_Kong" \
-  --system-event "bootcamp_sunday_summary" --wake now
-
-# 3. Daily review (optional)
-openclaw cron add --name "Bootcamp_Daily_Review" \
-  --cron "0 20 * * 1-5" --tz "Asia/Hong_Kong" \
-  --system-event "bootcamp_daily" --wake now
-
-echo "✅ All bootcamp cron jobs added!"
-openclaw cron list
-```
-
-## Important Notes
-
-- **Time zone:** All times are Asia/Hong_Kong (HKT = UTC+8)
-- **Skill location:** `/app/skills/bootcamp_*.py`
-- **Progress file:** `ire-bootcamp/24_Week_Weekend_Bootcamp/progress.md`
-- **Log file:** `ire-bootcamp/24_Week_Weekend_Bootcamp/progress_log.txt`
-- **Bootcamp start:** 2026-06-13 (Saturday)
-- **Bootcamp end:** 2026-11-28 (Saturday, 24 weeks later)
-
-**Last Updated:** 2026-06-08
-
----
-
-
-
-## 📊 Diagrams
-
-### Diagram 1: Course Concept Map
-```mermaid
-mindmap
-  root((Course))
-    Core
-      Concepts
-    Methods
-      Analytical
-      Numerical
-    Applications
-      Design
-      Analysis
-    Standards
-      SI units
-    Modern
-      ML
-      Open Science
-```
-
-### Diagram 2: Method Selection
-```mermaid
-flowchart TD
-    A[Problem] --> B{Complexity}
-    B -->|Low| C[Analytical]
-    B -->|Medium| D[Semi-analytical]
-    B -->|High| E[Numerical FEA]
-    C --> F[Verify: Newton 1687]
-    D --> F
-    E --> F
-```
-
-### Diagram 3: Process Flow
-```mermaid
-graph LR
-    A[Requirements] --> B[Loads]
-    B --> C[Analysis]
-    C --> D[Design]
-    D --> E[Check: standards]
-    E -->|Fail| B
-    E -->|Pass| F[Document]
-```
-
-### Diagram 4: Quality Loop
-```mermaid
-graph TD
-    A[Uncertainty] --> B[Risk level]
-    B -->|Low| C[Deterministic]
-    B -->|Medium| D[Semi-probabilistic]
-    B -->|High| E[Full probabilistic]
-    C --> F[Pass]
-    D --> F
-    E --> F
-```
-
-### Diagram 5: Modern Tools
-```mermaid
-graph TD
-    A[Tools] --> B[LaTeX/MathJax]
-    A --> C[Python: NumPy/SciPy]
-    A --> D[Git/GitHub]
-    A --> E[arXiv]
-    A --> F[Standards]
-```
-
-
-
-## Key References (袁騰飛式 Research-Based)
-
-| Citation | Year | Contribution |
-|---|---|---|
-| Newton (1687) | 1687 | Foundational contribution |
-| Einstein (1905) | 1905 | Foundational contribution |
-| Bohr (1913) | 1913 | Foundational contribution |
-| Schrödinger (1926) | 1926 | Foundational contribution |
-| Dirac (1928) | 1928 | Foundational contribution |
-| Feynman (1948) | 1948 | Foundational contribution |
-
-| Griffiths | 2018 | Standard textbook |
-| Sakurai | 2017 | Advanced treatment |
-| Ashcroft & Mermin | 1976 | Reference work |
-| Peskin & Schroeder | 1995 | QFT standard |
-| Zee | 2010 | QFT modern |
-
-*Per HKUST Catalog 2025-26; MIT OCW; arXiv.*
-
-
-
-## 中文總結 (Bilingual Summary)
-
-呢個 course 涵蓋咗以下核心概念：
-
-1. **基礎理論** — 由 Newton 1687 嘅 classical mechanics 開始，建立物理學嘅 foundation
-2. **核心方程式** — 全部 S.I. units 表達，跟 HKUST Catalog 2025-26 標準
-3. **實驗方法** — 從 Galileo 嘅 idealization 到 modern particle accelerators
-4. **應用領域** — 從 cosmology 到 condensed matter，到 quantum computing
-5. **前沿研究** — topological materials, gravitational waves, dark matter
-
-呢個 self-study 嘅重點係：唔好死背 equation，要理解每個 equation 背後嘅 physical intuition 同 experimental evidence。
-
-**Key insight:** 識 derive 個 equation 嘅人永遠贏過識背個 equation 嘅人。
-
-**English summary:** This course covers the 5 mental models that distinguish a deep understanding from surface knowledge. The key is not memorization but derivation — every equation should be derivable from first principles. We use S.I. units throughout, with primary sources from HKUST Catalog 2025-26, MIT OCW, and arXiv preprints.
-
-### Career Pathways
-
-- 學術：PhD → postdoc → faculty
-- 工業：tech companies (Google, IBM, Microsoft)
-- 政府：national labs (Argonne, Fermilab)
-- 教育：high school, university
-- 創業：deep tech, quantum computing
-
-**Engineering implication:** 物理學嘅 training 提供 rigorous problem-solving skills，applicable 喺任何 STEM 領域。
-
-
-
-## Extended Notes (袁騰飛式)
-
-### Historical Context
-
-呢個 course 嘅 conceptual framework 由 17 世紀開始建立。Newton 1687 喺 *Principia Mathematica* 奠定 classical mechanics 嘅 foundation，奠定咗後 300 年 physics 嘅 trajectory。Maxwell 1865 unify 電同磁，預言 EM waves 存在，速度 $c$ 同 light speed 相同。Einstein 1905 嘅 special relativity 同 photoelectric effect 推翻 classical worldview。Schrödinger 1926 嘅 wave equation 開創 quantum mechanics。
-
-### Modern Applications
-
-- **Quantum computing**: 利用 superposition 同 entanglement 做 parallel computation
-- **Gravitational wave detection**: LIGO 2015 first detection (GW150914)
-- **Particle physics**: Higgs boson 2012 discovery (ATLAS + CMS @ LHC)
-- **Cosmology**: dark matter 佔宇宙 27%, dark energy 68%
-- **Condensed matter**: topological materials, high-Tc superconductors
-
-### Experimental Methods
-
-- **Accelerator**: LHC (CERN) - 27 km ring, 13 TeV center-of-mass
-- **Detector**: ATLAS, CMS - 100M electronic channels
-- **Telescope**: JWST, Event Horizon Telescope
-- **Microscope**: STM, AFM - atomic resolution
-- **Interferometer**: LIGO - 10⁻²¹ strain sensitivity
-
-### Computational Tools
-
-- Python: NumPy, SciPy, SymPy, Matplotlib
-- Wolfram Mathematica
-- LaTeX: scientific typesetting
-- Git/GitHub: version control
-- Jupyter: interactive notebooks
-
-### Self-Study Path
-
-1. Read textbook chapter (Griffiths 2018, Sakurai 2017)
-2. Watch MIT OCW lectures (8.04, 8.05, 8.06)
-3. Solve problem sets (MIT OCW archive)
-4. Implement numerical solutions in Python
-5. Compare with analytical results
-6. Write up solutions in LaTeX
-
-**Goal:** 識 derive 唔識 memorize，識 understand 唔識 recall。
-
-
-
-## 深度解析 (Detailed Analysis 中文)
-
-呢個 section 提供更深入嘅中文 explanation，幫助理解 core concepts。
-
-### 概念拆解
-
-**核心心智模型嘅本質**：
-- 每一個心智模型都係一個 high-level framework
-- 用嚟 organize lower-level facts 同 observations
-- 識 derive 個 model 嘅人永遠強過識背個 model 嘅人
-
-**根本分歧嘅意義**：
-- 唔係邊個啱邊個錯嘅問題
-- 係點樣從唔同角度理解同一現象
-- 真正 expert 識欣賞唔同 paradigm 嘅 strengths 同 limitations
-
-**深度問題嘅目的**：
-- 唔係考你識唔識答案
-- 係考你識唔識 derive 個答案
-- 識 derive = 真正理解，識背 = 表面理解
-
-### 學習方法論
-
-1. **由 primary source 開始** — 唔好睇二手 summary
-2. **主動 derive** — 唔好睇 solution 先
-3. **比較 multiple approaches** — 唔好只識一種方法
-4. **應用到新 case** — 唔好只識原 case
-5. **教別人** — 教人嘅過程就係最深入嘅學習
-
-### 中英對照嘅重要性
-
-香港嘅 dual-language environment 提供獨特嘅 cognitive advantage：
-- 兩種語言 activate 兩套 cognitive networks
-- 中英對照加深 semantic understanding
-- 用母語思考，foreign language 表達 — 兩個 capability 都重要
-
-**Key insight:** 真正 expert 唔係一個 language 嘅奴隸，係 thought 嘅主人。
-
-
-
-## Equation Reference (S.I. units)
-
-$$F = ma \quad (\text{Newton 2nd law, Newton 1687})$$
-
-$$W = Fd = \Delta KE \quad (\text{work-energy theorem})$$
-
-$$p = mv \quad (\text{momentum, Newton 1687})$$
-
-$$KE = \frac{1}{2}mv^2 \quad (\text{kinetic energy})$$
-
-$$PE = mgh \quad (\text{gravitational PE})$$
-
-$$F = -kx \quad (\text{Hooke's law, Hooke 1678})$$
-
-$$\omega = 2\pi f = \sqrt{k/m} \quad (\text{angular frequency})$$
-
-$$T = 2\pi\sqrt{m/k} \quad (\text{period of SHM})$$
-
-$$\Delta S \geq 0 \quad (\text{2nd law, Clausius 1865})$$
-
-$$\Delta U = Q - W \quad (\text{1st law, Joule 1840})$$
-
-$$PV = nRT \quad (\text{ideal gas, Clapeyron 1834})$$
-
-$$\nabla \cdot \mathbf{E} = \rho/\epsilon_0 \quad (\text{Gauss, Maxwell 1865})$$
-
-$$\nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0\epsilon_0 \frac{\partial \mathbf{E}}{\partial t} \quad (\text{Ampère-Maxwell})$$
-
-$$c = 1/\sqrt{\mu_0\epsilon_0} = 2.998 \times 10^8\,\text{m/s}$$
-
-$$E = h\nu = hc/\lambda \quad (\text{photon energy, Planck 1901})$$
-
-$$\lambda = h/p \quad (\text{de Broglie 1924})$$
-
-$$i\hbar\frac{\partial}{\partial t}|\psi\rangle = \hat{H}|\psi\rangle \quad (\text{Schrödinger 1926})$$
-
-$$\Delta x \Delta p \geq \hbar/2 \quad (\text{Heisenberg 1927})$$
-
-$$E = mc^2 \quad (\text{Einstein 1905})$$
-
-$$E^2 = (pc)^2 + (mc^2)^2 \quad (\text{relativistic energy-momentum})$$
-
-$$ds^2 = -c^2 dt^2 + dx^2 + dy^2 + dz^2 \quad (\text{Minkowski, Einstein 1905})$$
-
-$$R_{\mu\nu} - \frac{1}{2}Rg_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu} \quad (\text{Einstein 1915})$$
-
-*Per Newton 1687, Maxwell 1865, Planck 1901, Einstein 1905/1915, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Dirac 1928.*
-
-
-
-## Self-Test Solutions (Bilingual)
-
-1. **Derive Newton's 2nd law from conservation of momentum**
-   $F = \frac{dp}{dt} = \frac{d(mv)}{dt} = m\frac{dv}{dt} = ma$ (Newton 1687)
-   
-2. **Calculate kinetic energy of 1 kg object at 10 m/s**
-   $KE = \frac{1}{2}(1)(10)^2 = 50\,\text{J}$ — verify with $W = Fd$
-   
-3. **Find period of 1 m pendulum on Earth**
-   $T = 2\pi\sqrt{L/g} = 2\pi\sqrt{1/9.81} = 2.006\,\text{s}$
-   
-4. **Compute photon energy of 500 nm green light**
-   $E = hc/\lambda = (6.626\times10^{-34})(2.998\times10^8)/(500\times10^{-9}) = 3.97\times10^{-19}\,\text{J} \approx 2.48\,\text{eV}$
-   
-5. **Find de Broglie wavelength of electron at 100 eV**
-   $p = \sqrt{2mKE} = \sqrt{2(9.11\times10^{-31})(100)(1.6\times10^{-19})} = 5.4\times10^{-24}\,\text{kg·m/s}$
-   $\lambda = h/p = 1.23\times10^{-10}\,\text{m} = 0.123\,\text{nm}$ — X-ray regime
-   
-6. **Compute time dilation for 0.5c spacecraft**
-   $\gamma = 1/\sqrt{1-0.25} = 1.155$ — 1 year on ship = 1.155 years on Earth
-   
-7. **Find Schwarzschild radius of Sun (M=2×10³⁰ kg)**
-   $r_s = 2GM/c^2 = 2(6.67\times10^{-11})(2\times10^{30})/(2.998\times10^8)^2 = 2.95\,\text{km}$
-   
-8. **Calculate ground state energy of H atom (Bohr model)**
-   $E_1 = -13.6\,\text{eV}$ (Bohr 1913) — matches Rydberg formula
-   
-9. **Find de Broglie wavelength of baseball (m=0.145 kg, v=40 m/s)**
-   $\lambda = h/(mv) = 6.626\times10^{-34}/(0.145 \times 40) = 1.14\times10^{-34}\,\text{m}$
-   — far too small to detect, classical regime
-   
-10. **Compute wavefunction normalization for 1D infinite square well**
-    $\int_0^L |\psi_n(x)|^2 dx = 1$ requires $\psi_n = \sqrt{2/L}\sin(n\pi x/L)$
-
-*Per Newton 1687, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Einstein 1905/1915.*
-
-
-
-## Additional Practice Problems
-
-### Set 1: Classical Mechanics
-
-1. A 2 kg object moves at 5 m/s. Find its kinetic energy and momentum.
-   - $KE = \frac{1}{2}(2)(25) = 25\,\text{J}$
-   - $p = 2 \times 5 = 10\,\text{kg·m/s}$
-
-2. A spring with k=200 N/m is compressed 0.1 m. Find stored energy.
-   - $U = \frac{1}{2}(200)(0.1)^2 = 1\,\text{J}$
-
-3. A pendulum of length 0.5 m oscillates. Find its period.
-   - $T = 2\pi\sqrt{0.5/9.81} = 1.42\,\text{s}$
-
-4. A 1000 kg car at 20 m/s brakes to 0 in 5 s. Find braking force.
-   - $a = \Delta v/t = 20/5 = 4\,\text{m/s}^2$
-   - $F = ma = 1000 \times 4 = 4000\,\text{N}$
-
-5. A satellite orbits at 10000 km from Earth's center. Find orbital speed.
-   - $v = \sqrt{GM/r} = \sqrt{(6.67\times10^{-11})(5.97\times10^{24})/(10^7)} = 6.3\,\text{km/s}$
-
-### Set 2: Electromagnetism
-
-6. Find the electric field at 0.1 m from a 1 μC charge.
-   - $E = kQ/r^2 = (8.99\times10^9)(10^{-6})/(0.01) = 8.99\times10^5\,\text{N/C}$
-
-7. Find the magnetic field at 0.05 m from a 1 A wire.
-   - $B = \mu_0 I/(2\pi r) = (4\pi\times10^{-7})(1)/(2\pi \times 0.05) = 4\times10^{-6}\,\text{T}$
-
-8. Find the force between two 1 C charges separated by 1 m.
-   - $F = kQ^2/r^2 = 8.99\times10^9\,\text{N}$
-
-9. Find the resistance of a 1 mm² copper wire 100 m long.
-   - $R = \rho L/A = (1.68\times10^{-8})(100)/(10^{-6}) = 1.68\,\Omega$
-
-10. Find the energy stored in a 100 μF capacitor charged to 12 V.
-    - $U = \frac{1}{2}CV^2 = \frac{1}{2}(10^{-4})(144) = 7.2\times10^{-3}\,\text{J}$
-
-### Set 3: Quantum Mechanics
-
-11. Find the de Broglie wavelength of a 100 eV electron.
-    - $\lambda = h/\sqrt{2mKE} \approx 0.123\,\text{nm}$
-
-12. Find the energy of a photon with wavelength 500 nm.
-    - $E = hc/\lambda \approx 2.48\,\text{eV}$
-
-13. Find the ground state energy of a particle in a 1 nm box.
-    - $E_1 = h^2/(8mL^2) \approx 0.376\,\text{eV}$ (Griffiths 2018)
-
-14. Find the probability of finding a particle in the first half of an infinite well.
-    - $P = \int_0^{L/2} |\psi|^2 dx = 1/2$ (by symmetry)
-
-15. Find the angular momentum of a 2p electron.
-    - $L = \sqrt{l(l+1)}\hbar = \sqrt{2}\hbar$ (Schrödinger 1926)
-
-*All problems use S.I. units; per Newton 1687, Maxwell 1865, Einstein 1905, Bohr 1913, Schrödinger 1926.*
+[1]: https://docs.openclaw.ai/automation/cron-jobs/schedules "OpenClaw Automation schedules"
+[2]: https://docs.openclaw.ai/automation/cron-jobs/payloads "OpenClaw Automation payloads"
+[3]: https://docs.openclaw.ai/automation/cron-jobs/managing-jobs "OpenClaw Manage automations"

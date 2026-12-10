@@ -1,554 +1,482 @@
 # Bootcamp Weekly Skill — Deep Study Format
 
-> **Purpose of this course body:** Provide a deep, scholarly treatment of the *Bootcamp Weekly Skill* — a recurring automated function that drives the 24-Week Weekend Bootcamp at MAE-CUHK. The skill itself is small (a cron-driven Python script), but it sits on top of a substantial pedagogical pipeline: phase planning, course selection, simulator tasks, and reflection prompts. This body treats the skill as a **systems engineering artefact** and analyzes it through five mental models, three live disagreements, ten probing questions, five bilingual deep dives, ten self-test solutions, and five distinct Mermaid diagrams.
+> **用途 / Purpose.** 本文是 24 週週末 bootcamp 的「每週內容技能」設計指南，不是 24 週課程地圖，也不聲稱描述尚未提供的生產程式碼。它說明如何把固定週次、MAE 學習主題、可觀察的實作和回饋組成可測試、可重播的週度交付。CUHK MAE 的機器人課涵蓋座標轉換、正逆運動學、Jacobian、奇異點及軌跡生成；原型課涵蓋機械結構、電路與程式。因此，下方範例以機械振動與機器人為代表，週次僅為排程模型示例。[1]
 
----
+## 範圍與設計前提
 
-## 🧠 5MM — Five Mental Models
+「技能」在這裡指每週產生學習包的工作流程。若執行器每週觸發一次，輸出仍須處理重跑、漏跑、時區、重複交付及學員進度；這些是待設計的要求，不是已知實作特性。文中以 24 週、每階段 6 週、階段邊界於第 7、13、19 週為示例配置。起始日期應由課程負責人確認後寫入正式設定；原始日期若只作示例，不可當成已核定 cohort 日程。
 
-### MM-1. Cron-as-State-Machine (Lamport 1978 / Crane & Visich 2019)
+### 週次與相位定義
 
-The bootcamp weekly skill is, in essence, a *temporal state machine*. Every Saturday at 09:00 HKT the system transitions from one "week state" to the next. Leslie Lamport's (1978) seminal paper *"Time, Clocks, and the Ordering of Events in a Distributed System"* established that a global clock plus an event ordering function can deterministically drive any finite-state process. The bootcamp encodes this as:
+給定日期時間 `now`、含時區的開始時刻 `start`，以及週長 `Δ = 7 days`，週次為：
 
-$$W(t) = \left\lfloor \frac{t - t_0}{7 \times 86400} \right\rfloor + 1, \quad 1 \le W(t) \le 24$$
+\[
+W(t)=\left\lfloor\frac{t-t_0}{\Delta}\right\rfloor+1,\qquad 1\leq W\leq24.
+\]
 
-where $t_0 = 2026\text{-}06\text{-}13$ (Saturday) is the bootcamp epoch. The phase indicator is:
+當 `t < t₀` 時尚未開始；當 `W > 24` 時課程已結束。相位函數為
 
-$$\Phi(W) = \begin{cases} 1 & 1 \le W \le 6 \quad \text{(Foundations)} \\ 2 & 7 \le W \le 12 \quad \text{(Mechatronics)} \\ 3 & 13 \le W \le 18 \quad \text{(Robotics)} \\ 4 & 19 \le W \le 24 \quad \text{(Integration)} \end{cases}$$
+\[
+\Phi(W)=\left\lfloor\frac{W-1}{6}\right\rfloor+1.
+\]
 
-Crane & Visich (2019, *Production Planning in Industry 4.0*) note that this kind of **deterministic temporal trigger** is preferred over event-driven triggers when the curriculum itself is week-indexed: there is exactly one canonical schedule, and the only stochastic input is learner completion, which is captured *separately* in `progress.md`. This separation of *content state* from *learner state* is the key insight.
+相位 1–4 分別對應 W1–6、W7–12、W13–18、W19–24。此數學模型採用絕對經過時間週；若要求「香港星期六 09:00」的本地牆上時間，應以具名時區排程，不應假設每次觸發等於 UTC 固定加 604,800 秒。RFC 5545 將重複事件的起點、規則與時區資訊分開描述；Python 亦區分帶時區與不帶時區的 datetime。[2] [3]
 
----
+## 5MM — Five Mental Models
 
-### MM-2. Layered Prompt Engineering (Wei et al. 2022 / OpenAI 2023)
+### MM-1. 週度排程是有限狀態機
 
-Each weekly message is itself a layered prompt artefact. Following the **chain-of-thought** paradigm of Wei et al. (2022, *"Emergent Abilities of Large Language Models"*, TMLR) and the system/user/assistant separation of OpenAI (2023, *GPT-4 Technical Report*), the bootcamp message has three implicit layers:
+把課程看成有限狀態機，可把「尚未開始、W1–W24、已結束」的邊界明確化。由固定起點推算週次的單位檢查是 `秒 / (秒/週) = 週`；當 `t₀ = 2026-06-13T09:00:00+08:00`，W1 的本地起點是 2026-06-13 09:00，七日後才是 W2。這個日期是算例，不是對 cohort 日期的確認。
 
-1. **System layer** — fixed header, weekend dates, phase info (drives *context window priming*).
-2. **Instructional layer** — theory (📖) + practice (💻) + reflection (📝), the three-column structure that OpenAI's function-calling spec recommends for tool output (OpenAI 2023, §4.2).
-3. **Metacognitive layer** — reflection prompts, which correspond to the *self-explanation* effect of Chi et al. (1989, *Cognitive Science*).
+狀態轉換應以週次區間為準，不依賴執行次數。若工作因故在同一週執行兩次，兩次都應查到同一個 `W`；訊息交付仍須以唯一鍵去重。Lamport 於 1978 年分析的是分散式系統事件的「happened-before」偏序與邏輯時鐘，並非課程 cron 的直接設計規範；其有用啟示是不要把不同機器的事件先後簡化成未校準的本地時鐘。[4]
 
-The total output length should be bounded so the user is not overwhelmed. A useful heuristic from Anthropic (2024, *Prompt Engineering Overview*) is:
+### MM-2. 排程觸發與日曆語意分離
 
-$$\text{Tokens}_{\text{out}} \le 0.4 \times \text{Tokens}_{\text{in, context}}$$
+觸發器負責何時醒來，日期解析器負責現在是哪個課程週，課程資料負責該週學甚麼，交付層負責可靠送達。四者分離可讓「補跑 W8」不等於「現在時間已進入 W8」。以 Asia/Hong_Kong 為服務時區時，程式應保存具時區時間；日曆重複事件也應明確帶上時區識別碼。RFC 5545 第 3.2.19 節要求非 UTC、非浮動時間的日期時間指定 `TZID`，並提醒缺少時區規則會導致不同解讀。[2] [3]
 
-which for the bootcamp context (~2k tokens of phase metadata) yields an 800-token weekly message target.
+一週是 `7 × 24 × 60 × 60 = 604,800 s`。若課程契約定義為「固定 168 小時」，此常數可用；若契約定義為「每個本地星期六同一鐘點」，應由日曆規則求下一次，而非直接加 604,800 秒。香港目前不使用夏令時間，但可攜系統仍應把時區作明確資料，而非把 `UTC+8` 文字當成地區時區資料庫。[2] [3]
 
----
+### MM-3. 週度學習包是需求追溯鏈
 
-### MM-3. Scaffolding & Zone of Proximal Development (Vygotsky 1978 / Wood, Bruner & Ross 1976)
+一份週度包由學習成果串接核心概念、任務、證據與回饋。例：成果「估算單自由度系統的阻尼比」→概念「自由衰減與對數衰減率」→任務「由量測峰值算 ζ」→證據「計算表與程式輸出」→評分規準「單位正確、模型假設明示、結果合理」。這與 NASA 系統工程手冊的需求管理、雙向追溯、驗證及驗收思路相容；手冊明確區分確認產品是否符合要求與確認產品是否符合利害關係人使用期待。[5]
 
-The 24-week bootcamp is a textbook **scaffolded curriculum**. Vygotsky's (1978, *Mind in Society*) Zone of Proximal Development (ZPD) defines the gap between what a learner can do alone ($L_{\text{ind}}$) and what they can do with help ($L_{\text{assist}$). Effective weekly tasks sit in:
+設每週最多安排 `H = 4 h` 自學時間，單項活動估時為 `hᵢ`，則應先檢查 `Σhᵢ ≤ H`，再選內容。這不是通用學習定律，而是明示的資源約束；可用學員每週實際完成時間逐期修正估時。課程索引可保留較多候選內容，但交付包只列已對應到成果及完成證據的必做項。
 
-$$L_{\text{ind}} \le \text{Weekly Task} \le L_{\text{assist}}$$
+### MM-4. 工程技能依「模型—計算—驗證」遞進
 
-Wood, Bruner & Ross (1976, *Journal of Child Psychology and Psychiatry*) coined the term *scaffolding* and gave six features: (i) recruit interest, (ii) reduce degrees of freedom, (iii) maintain direction, (iv) mark critical features, (v) control frustration, (vi) demonstrate an idealized version. The bootcamp realizes (i)–(vi) by:
+機械工程的週度活動應要求學員從物理假設建立模型，再做可重現計算，最後以極限情況、量綱或獨立方法檢查結果。以彈簧—質量—阻尼系統為例：
 
-- Picking **2–3 core courses** (reducing the 75+ course corpus to a digestible slice — degrees-of-freedom reduction).
-- Choosing **2 simulator tasks** (hands-on idealization).
-- Asking **reflection prompts** (marking critical features and demonstrating the metacognitive move).
+\[
+m\ddot{x}+c\dot{x}+kx=F(t),\quad \omega_n=\sqrt{k/m},\quad \zeta=\frac{c}{2\sqrt{km}}.
+\]
 
----
+取 `m = 1.0 kg`、`k = 100 N/m`、`c = 2 N·s/m`，得 `ωₙ = 10 rad/s`、`ζ = 0.10`，為欠阻尼。MIT OpenCourseWare 的 Engineering Dynamics 單元以單自由度系統、靜平衡位置及阻尼響應為主題，適合作為延伸教材。[6] 學習階段可由辨識方程、套用數值、解釋模型誤差逐步提高要求；不要把任何特定學者的階段模型硬套成每位學員都必經的線性階梯。
 
-### MM-4. Phased Competence Acquisition (Dreyfus & Dreyfus 1980 / Bloom 1956)
+### MM-5. 冪等內容計算不等於冪等交付
 
-Each of the four 6-week phases corresponds to a competence rung. Bloom's (1956, *Taxonomy of Educational Objectives*) original cognitive ladder — *Knowledge → Comprehension → Application → Analysis → Synthesis → Evaluation* — maps onto the phases as:
+若內容函數 `g(week, version)` 只依週次與課程版本決定，重跑可得到同一份內容。冪等性定義是相同請求不重複改變狀態；例如出站紀錄以 `(cohort_id, week, version)` 作唯一鍵。僅僅「從日期重算週次」不能保證訊息不會重複送達，也不能保證學員進度不會被覆蓋。設計需分開保存課程版本、交付紀錄與學員完成狀態，並記錄重跑原因。
 
-| Phase | Bloom Level | Dreyfus Stage |
-|---|---|---|
-| 1 (Foundations) | Knowledge + Comprehension | Novice |
-| 2 (Mechatronics) | Application + Analysis | Advanced Beginner |
-| 3 (Robotics) | Synthesis | Competent |
-| 4 (Integration) | Evaluation | Proficient |
+## 3DG — Three Design Disagreements
 
-Dreyfus & Dreyfus (1980, *Mind over Machine*) argued that *progression is non-linear*: novices follow rules rigidly; experts pattern-match fluidly. The transition from Phase 2 to Phase 3 (adding Inverse Kinematics, AI, Soft Robotics) is precisely this qualitative leap. The weekly skill should *adjust the cognitive demand* of reflection prompts as $W$ grows.
+### DG-1. 固定節奏或掌握度推進
 
----
+固定節奏讓小組同週做同一 lab，便於共用設備與同儕討論；掌握度推進則讓完成先修檢核的學員提早進階。兩者衝突在排程用途：若主要目標是共同週末實作，固定日曆較容易協調；若主要目標是個別補強，固定週次不應阻止重做前置單元。折衷做法是「共同主題週 + 個人補救路徑」：主題不跳週，診斷錯題則觸發短補充練習。課程團隊應比較重測表現與實作完成率，而非只看打卡數。
 
-### MM-5. Idempotent Recomputation (Hammer 2007 / Vogels 2009)
+### DG-2. 單一週包或分散提醒
 
-The skill is invoked every Saturday but must produce a stable, **idempotent** message for any given week. Werner Vogels' (2009, *Amazon CTO Blog*, "A Conversation with Werner Vogels") CTO-level aphorism *"Everything fails, all the time"* — combined with Michael Hammer's (2007, *Reengineering the Corporation*) principle of *idempotent operations* — gives us the design rule:
+單一週包一次交代目標、閱讀、操作與提交格式，降低通知量，也讓學員掌握全週工作量。分散提醒可在週中安排短回想，減少所有活動擠在週末前。Karpicke 與 Blunt 於 2011 年比較提取練習與概念圖式精緻研讀，發現提取練習在其科學文本測驗情境中帶來較高的有意義學習；研究並沒有證明「每週必須發兩則訊息」或固定百分比效果。[7] 可測試一週包加一次週中提取題，並用延遲測驗比較，而不是預先宣稱最佳節奏。
 
-$$f(W) = \text{WeekMessage}(W), \quad f(f(W)) = f(W)$$
+### DG-3. 完全自動化或人工審核
 
-The script recomputes from the same epoch rather than reading/writing persistent state. This means a re-run on, say, Saturday afternoon produces the same message as the 9 AM run, and a missed week can be back-filled by passing a date argument. The corollary is that the **only mutable state is `progress.md`**, owned by the learner.
+自動選題可降低每週編輯成本，但錯誤映射會讓學員收到不符先修的作業。人工審核增加維護負擔，卻可檢查安全、設備可得性與課程時數。合理界線是自動生成「候選包」，在初次開課、課程來源更新或危險性實作變更時要求負責教師核准。每次核准應留下版本、來源、預估時數和變更紀錄；不可把生成文字直接視為實驗安全程序。
 
----
+## 10Q — Ten Probing Questions
 
-## ⚔️ 3DG — Three Fundamental Disagreements
+### Q1. 為何週次要從明確起點計算？
 
-### DG-1. Cron-driven schedule vs. mastery-driven schedule
+**答：**明確起點與 7 日週長使週次可由日期重算，避免一個遺失的 `current_week` 狀態永久造成偏移。公式只適用於定義清楚的起點與週界；課程管理者仍須確認時區和第一週起算規則。
 
-| | **Position A (Cron-driven)** | **Position B (Mastery-driven)** |
-|---|---|---|
-| **Proponent(s)** | Bloom (1968, *Learning for Mastery*) is often misread as supporting fixed pacing; Pressman & Wildavsky (1973, *Implementation*) for plan-first | Keller (1968, *PSI: Personalized System of Instruction*); Bloom (1968) actually argues each learner proceeds at own rate |
-| **Method** | Deterministic week index, all learners do Week $W$ together on the same Saturday | Learners advance when a checkpoint is passed; week $W$ is a function of mastery $M$ |
-| **Strength** | Social coherence, predictable cohort load on teaching assistants | Better long-term retention; respects individual ZPD |
-| **Weakness** | Slow learners fall behind; fast learners are bored | Coordination cost; cohort identity lost; hard to schedule labs |
+### Q2. 開始日若是星期六，如何證明？
 
-**Tension.** The 24-week bootcamp explicitly uses **fixed pacing** (epoch `2026-06-13`, 24 Saturdays). This optimizes for *operational simplicity* (one cron, one message) but sacrifices the personalization that Keller (1968) demonstrated with PSI. A hybrid — fixed-pace *content delivery* but adaptive *reflection depth* — is possible but not yet implemented.
+**答：**用日期函式檢查 `weekday() == 5`，因 Python 的 `date.weekday()` 以星期一為 0、星期日為 6。`2026-06-13` 回傳 5。這只驗證日曆星期，不證明此日期已獲 cohort 核准。[3]
 
----
+### Q3. 為何不直接用 UTC 時間戳相減處理所有週度事件？
 
-### DG-2. Synchronous weekend cohort vs. asynchronous self-study
+**答：**時間戳相減適合固定經過時長；本地固定鐘點的日曆週則需時區規則。IETF RFC 5545 的重複事件模型將 `DTSTART`、`RRULE` 與 `TZID` 分開指定，避免把日曆意圖藏在秒數常數裡。[2]
 
-| | **Position A (Synchronous cohort)** | **Position B (Asynchronous self-study)** |
-|---|---|---|
-| **Proponent(s)** | Bandura (1977, *Social Learning Theory*); Vygotsky (1978) | Knowles (1975, *Self-Directed Learning*); Papert (1980, *Mindstorms*) |
-| **Method** | Saturday-morning trigger → all learners see same message at same time | Drop the cron; learner pulls content when ready; skill becomes a query API |
-| **Strength** | Shared accountability, peer-learning bursts | Fits working professionals; respects circadian and life variance |
-| **Weakness** | Hong Kong weekend = Saturday morning specifically is culturally defensible but not universal | Loss of "cohort momentum"; risk of learner dropout (Kizilcec & Reich 2020, *PNAS*) |
+### Q4. 如何定義週包的完成？
 
-**Tension.** Kizilcec & Reich (2020, *"Who Finishes the Online Course? …"*, PNAS 117(15)) show that *fixed-cohort deadlines* roughly double completion vs. self-paced in MOOCs (their "Plan" condition: 56% completion vs. 32% self-paced). This is empirical support for the cron-driven synchronous model — *but* their study is on *online* learners; a small, motivated Hong Kong weekend cohort may not need that nudge.
+**答：**使用可觀察證據，而非閱讀時間。例如交付一份振動計算 notebook，含模型參數、自然頻率、阻尼比與單位檢查。NASA 手冊將驗證要求與驗收產品連結；課程也應把每項成果連至評量證據。[5]
 
----
+### Q5. 何謂可重現的工程練習？
 
-### DG-3. Bundled (theory + practice + reflection) vs. separated deliverables
+**答：**資料、參數、公式、程式版本和預期輸出都可取得，另一位學員能重做並得到同一數值（在明示的數值容差內）。若要求隨機模擬，必須固定並記錄亂數種子。
 
-| | **Position A (Bundled weekly message)** | **Position B (Separated micro-tasks)** |
-|---|---|---|
-| **Proponent(s)** | Tollefson (2000, *Training Magazine*) — chunking | Klein et al. (2006, *Human Factors*) — separate channels reduce cross-modal interference |
-| **Method** | One message has 📖 Theory, 💻 Practice, 📝 Reflection; learner sees the whole week | Three notifications — e.g. Sunday theory, Friday practice, Sunday reflection — separated by 6 days |
-| **Strength** | Lower notification fatigue; whole-week view | Spaced repetition (Ebbinghaus 1885; Cepeda et al. 2006, *Psychological Bulletin*) boosts retention |
-| **Weakness** | Theory and practice may sit unused until Friday | Risk that reflection slips by 24+ hours → metacognitive recall decay |
+### Q6. 週次計算與學員進度應否放在同一變數？
 
-**Tension.** Cepeda et al. (2006, *"Spaced Retrieval Practice …"*, *Psychological Bulletin* 132(3)) demonstrate that **distributed practice** outperforms massed practice by ~50% on retention tests after one week. A single weekly message bundles everything within hours; a distributed design would spread theory → practice → reflection across the 6-day gap. The current design trades spaced retrieval for notification economy — a real pedagogical cost that has not been measured for this cohort.
+**答：**不應。週次是 cohort 日曆狀態；進度是個人狀態。學員可在課程週次 W8 時補交 W6。資料模型應分別記錄 `scheduled_week` 與 `learner_completed_week`，以免補交被誤認成排程倒退。
 
----
+### Q7. 技能重跑兩次，怎樣避免重複通知？
 
-## ❓ 10Q — Ten Probing Questions
+**答：**內容渲染應是純函數；發送前以 `(cohort, week, version)` 查交付日誌，並以唯一鍵或冪等 token 抑制重送。若需要重新發佈，建立新版本或明確的人工重播事件，不要偷偷覆蓋舊紀錄。
 
-### Q1. Why Saturday 09:00 HKT specifically, and not another slot?
+### Q8. 一個有效機械工程週任務應有哪些欄位？
 
-**Answer.** The choice of 09:00 HKT on Saturday is the intersection of three constraints: (i) Hong Kong working professionals and students typically clear weekday obligations by Friday night; (ii) Saturday morning is the cognitive "fresh" window before social plans erode focus; (iii) HKT is UTC+8, so 09:00 HKT = 01:00 UTC, a low-load window for the OpenClaw cluster. Monk & Flory (1993, *Chronobiology International*) showed that cognitive throughput peaks in the late morning for most adult chronotypes, with a secondary peak mid-afternoon. 09:00 captures roughly 60% of the late-morning peak (their Figure 2). Sunday morning would also work but Sunday evening competes with Monday-preparation anxiety — a phenomenon Sweeny & Vohs (2009, *Psychological Science*) call "anticipatory dread." Saturday morning is the sweet spot.
+**答：**至少包括先備知識、學習成果、設備或模擬器、輸入資料、操作步驟、預期量測、提交格式、安全要求和評分規準。CUHK MAEG3060 列出正逆運動學、Jacobian、奇異點及軌跡生成；MAEG2050 描述團隊機器人設計與原型技能，這些官方課程說明可用來校準主題範圍。[1]
 
----
+### Q9. 如何判斷每週負荷超標？
 
-### Q2. The skill calculates the week from `BOOTCAMP_START = 2026-06-13`. What happens if that epoch is wrong by one day?
+**答：**將閱讀、推導、模擬、除錯及提交分別估時計時，計算總和 `H_week = Σhᵢ`，再用實際完成紀錄檢查偏差。若預估 4 小時而學員中位數耗時 7 小時，先刪減或拆分任務，再增加提醒。
 
-**Answer.** A one-day epoch error shifts every week's alignment by ±1 calendar day. If the true cohort start is 2026-06-14 (Sunday) but the epoch says Saturday, then on the canonical Saturday the script computes $W = (t - t_0)/7$ which will be a fractional value floored down to the *previous* week. Concretely, the script would issue Week 5's content when the cohort has actually only seen 4 weeks. The cascading effect is that Phase boundaries (weeks 6, 12, 18, 24) shift by exactly one week, compressing Phase 4 to 5 weeks instead of 6. This violates the Bloom/Dreyfus progression discussed in MM-4. Mitigation: validate that $t_0$ itself is a Saturday (use Zeller's congruence, Zeller 1882, or the simpler `datetime.weekday() == 5` check).
+### Q10. 週度技能成效要量甚麼？
 
----
+**答：**至少量測延遲概念測驗、實作完成率、錯誤類型及實際耗時。提醒準時率只代表系統運作，不代表學習成效。若比較單包與分散提醒，兩組需用相同內容與評量，並報告樣本數及測量時間。
 
-### Q3. The skill returns "2-3 core courses to study" and "2 simulator tasks." How is that selection made?
+## 5DD — Five Deep Dives / 中英對照
 
-**Answer.** In the current code (per the source content) the selection is hand-curated in `ire-bootcamp/24_Week_Weekend_Bootcamp/README.md`. There is **no algorithmic selection** — humans pre-write 24 weeks of selections. This is an example of *human-in-the-loop* curriculum design. An algorithmic alternative would be to use a difficulty index $d(c)$ and a phase target $D(W)$, then solve a knapsack:
+### DD-1. 日曆週與時間間隔不是同一個規格
 
-$$\max_{S \subseteq C} \sum_{c \in S} v(c) \quad \text{subject to} \quad \sum_{c \in S} d(c) \le D(W)$$
+**EN.** A weekly job often hides two different requirements: “run every 168 hours” and “run every Saturday at 09:00 in the cohort’s local time.” The first is elapsed-time arithmetic. The second is a calendar recurrence tied to a time zone. Store a named zone and use a recurrence implementation that honors it. RFC 5545 specifies a time-zone identifier for local date-times and warns that omitting time-zone definitions can produce inconsistent interpretations. Python describes an aware datetime as one that can locate itself relative to other aware datetimes; a naive datetime cannot identify a unique instant without an external convention.[2] [3]
 
-where $v(c)$ is the pedagogical value (a hand-rated score) and $C$ is the 75+ course corpus. This is the curriculum-scheduling formulation studied by Süral & Pardalos (2008, *European Journal of Operational Research*) and applied to K-12 by Chassigny et al. (2016).
+**中文.** 每週排程可能其實代表兩種要求：「每隔 168 小時執行」和「每個本地星期六 09:00 執行」。前者是經過時間運算，後者是綁定時區的日曆規則。設定應保存具名時區，並使用遵守時區的重複排程工具。RFC 5545 規定本地日期時間要有時區識別碼；Python 文件亦指出，帶時區時間可定位到明確時刻，不帶時區時間則需外部慣例解讀。[2] [3]
 
----
+### DD-2. 週包應由可驗收成果驅動
 
-### Q4. Why does the message include a reflection section at all? What does it accomplish pedagogically?
+**EN.** A topic title is not a learning outcome. “Study vibration” does not tell the learner what evidence to produce. A measurable outcome is: “Given measured peaks from a free-decay trace, estimate the logarithmic decrement and damping ratio, report units, and compare the estimate with the model.” The trace links the outcome to the task and acceptance criteria. NASA’s Systems Engineering Handbook treats requirements management as traceability across product realization and distinguishes verification from validation; a bootcamp can use the same discipline at smaller scale.[5]
 
-**Answer.** Reflection is the metacognitive step that converts *experience* into *learning*. Chi et al. (1989, *Cognitive Science*) showed that self-explanation accounts for roughly 30% of the variance in post-test performance beyond raw prior knowledge. More recently, Roediger & Karpicke (2006, *Psychological Science*) demonstrated that **delayed retrieval practice with reflection** outperforms repeated reading by an effect size $d \approx 1.0$. The reflection prompts in the weekly message act as the "delayed retrieval" trigger. Without reflection, the simulator task becomes a sunk-cost activity: effort is expended but the schema is not consolidated (Karpicke & Blunt 2011, *Science*).
+**中文.** 主題名稱不是學習成果。「研習振動」沒有說明要交甚麼證據。可量度的成果可以是：「由自由衰減曲線的峰值估算對數衰減率與阻尼比，列出單位，並與模型比較。」追溯鏈把成果、任務和通過準則連在一起。NASA《Systems Engineering Handbook》將需求管理與產品實現中的追溯相連，並區分驗證與確認；bootcamp 可按小型課程規模採用這種做法。[5]
 
----
+### DD-3. 機械振動是由物理模型到數值結果的練習
 
-### Q5. Could the skill be triggered *more* than once per week, and what would change?
+**EN.** For a linear single-degree-of-freedom oscillator, `m ẍ + c ẋ + kx = F(t)`. With `m = 1 kg`, `c = 2 N·s/m`, and `k = 100 N/m`, the undamped natural frequency is `ωₙ = √(k/m) = 10 rad/s`; the damping ratio is `ζ = c/(2√(km)) = 0.10`. The units check: `√(N/m ÷ kg) = √(kg·m/s²/m/kg) = 1/s`, equivalent to rad/s. MIT OpenCourseWare’s Engineering Dynamics course includes the SDOF equation of motion, free response, and damping-ratio estimation as mechanical-vibration topics.[6]
 
-**Answer.** Yes, but each additional trigger changes the pedagogical contract. A *mid-week nudge* (e.g., Wednesday evening) would inject spaced repetition (Cepeda et al. 2006). A *Sunday-night check-in* could surface pending reflection items. Architecturally, the cron expression `0 9 * * 6` is a single timepoint; OpenClaw's `--wake now` flag means the skill runs immediately if a window was missed. Adding triggers does not require code changes — only additional `openclaw cron add` lines — but *the skill body* would need to become *week-state-aware* (returning a different sub-message each trigger), which breaks the idempotence property (MM-5).
+**中文.** 線性單自由度振子滿足 `m ẍ + c ẋ + kx = F(t)`。取 `m = 1 kg`、`c = 2 N·s/m`、`k = 100 N/m`，無阻尼自然角頻率為 `ωₙ = √(k/m) = 10 rad/s`，阻尼比為 `ζ = c/(2√(km)) = 0.10`。量綱檢查為 `√(N/m ÷ kg) = √(kg·m/s²/m/kg) = 1/s`，即 `rad/s`。MIT OCW 的 Engineering Dynamics 振動單元涵蓋單自由度運動方程、自由響應及阻尼比估算。[6]
 
----
+### DD-4. 提取練習應檢查理解，不應附會成效量值
 
-### Q6. The skill depends on three "Related Files": the bootcamp README, `progress.md`, and `courses/`. What is the coupling between them, and is it healthy?
+**EN.** Karpicke and Blunt’s 2011 Science study compared retrieval practice with elaborative studying using concept maps. They reported greater meaningful learning from retrieval practice for the science texts and tests in their experiments, including comprehension and inference questions. That finding supports asking a learner to reconstruct a model from memory before consulting notes. It does not establish a universal percentage gain, nor does it identify one optimal notification schedule.[7]
 
-**Answer.** The coupling is **import-by-path** with **no formal schema**. `progress.md` is markdown with no enforced structure; courses are 75+ `.md` files with inconsistent front-matter; the README is the only canonical document. This is *cohesion-friendly but coupling-fragile*. In software-engineering terms (Parnas 1972, *"On the Criteria to Be Used in Decomposing Systems into Modules"*, CACM 15(12)), this fails the *information-hiding* criterion: changing the README's week structure ripples into the script. A healthier design exposes a typed interface (e.g., a JSON schema) and lets the script query it. This is essentially the *API design* principle of Fielding (2000, *REST dissertation*) applied to internal data.
+**中文.** Karpicke 與 Blunt 於 2011 年在《Science》比較提取練習與使用概念圖的精緻研讀。他們在其科學文本與測驗條件中發現，提取練習帶來較高的有意義學習表現，題目包括理解與推論。這支持先要求學員憑記憶重建模型，再查看筆記；研究沒有給出適用所有情境的固定提升百分比，也沒有證明唯一最佳通知節奏。[7]
 
----
+### DD-5. 冪等重跑要有明確的資料邊界
 
-### Q7. Why does the script recompute the week from the epoch every run instead of reading it from persistent state?
+**EN.** Recomputing a week number from a date makes the schedule reproducible only if the start date, time zone, week-boundary rule, and curriculum version remain fixed. A delivery side effect is separate: sending the same message twice is still a duplicate even if its text is identical. Use a stable key such as `(cohort_id, week_number, curriculum_version)` for the delivery record. Keep learner progress in a separate record so that backfills and retries cannot silently overwrite completion history.
 
-**Answer.** This is the idempotence design choice discussed in MM-5. Persistent state introduces three failure modes: (i) stale state after a missed invocation, (ii) write-skew under concurrent invocations, and (iii) schema migration headaches. Recomputation from an immutable epoch eliminates all three. The cost is that *any epoch change* (e.g., shifting bootcamp start by 3 days) is a global event — every past week's "computed week number" silently changes, which is bad if the cohort has been building muscle memory around "Week 5." This is the **clock-reset problem** familiar from GPS week-rollover (IEEE Std C37.118-2005).
+**中文.** 由日期重算週次，只有在起始時間、時區、週界規則和課程版本固定時才可重現。訊息傳送屬於另一種副作用：即使文字相同，送兩次仍是重複交付。交付紀錄可用 `(cohort_id, week_number, curriculum_version)` 作穩定鍵。學員進度應另存，避免補跑或重試無聲覆蓋完成紀錄。
 
----
+## 10SL — Ten Self-Test Solutions
 
-### Q8. What is the simulator stack, and why is it relevant to a "skill" that returns a weekly message?
+每個 Python 範例都可獨立用 `python3` 執行。程式只用 Python 標準函式庫；數值驗收以明確輸出或 assertion 表達。
 
-**Answer.** Per the source content, the simulator stack includes a 3R robotic arm and a warehouse robot demo (`ire-bootcamp/demos/`). The skill selects **2 simulator tasks per week** — so the simulator is the *practice* substrate. A 3R (three-revolute) arm is the canonical planar manipulator studied in every introductory robotics course (Spong, Hutchinson & Vidyasagar 2006, *Robot Modeling and Control*). The warehouse robot is a mobile-manipulation platform more aligned with the modern SLAM-and-planning literature (Thrun, Burgard & Fox 2005, *Probabilistic Robotics*). Both are *concrete* physical-intuition pumps. Without them, the bootcamp would degenerate into "read paper, take quiz" — which Zhao et al. (2020, *Computers & Education*) found has 40% lower engagement than simulator-anchored curricula.
+### SL-1. 由具時區日期時間計算週次
 
----
+**題目 / Given.** 起點為 2026-06-13 09:00 HKT；計算七日後的週次。
 
-### Q9. The skill's output uses emojis (🚀, 📅, 🎯, 📖, 💻, 📝). Is that defensible pedagogically, or is it cosmetic?
+\[
+W=\left\lfloor\frac{t-t_0}{604800\,s}\right\rfloor+1=2.
+\]
 
-**Answer.** It is *defensible*. Schnotz & Kürschner (2008, *Educational Psychology Review*) and more recently Mayer (2021, *Cognitive Theory of Multimedia Learning*) show that **well-placed visual cues** act as *signaling principles* — they direct attention to structural elements. Emojis serve as low-bandwidth pre-attentive markers. Specifically, 🚀 for header primes the learner to see the message as a *launch*, 🎯 marks *goal orientation*, 📖/💻/📝 demarcate three content streams. The risk is that excessive decoration becomes *seductive details* (Harp & Mayer 1998, *Educational Psychology Review*), which *hurt* learning by drawing attention away from core content. The current design stays under the 7-element threshold (Tversky & Kahneman's "magical number seven" is a useful upper bound for navigational elements).
+```python
+from datetime import datetime, timedelta, timezone
 
----
+hkt = timezone(timedelta(hours=8))
+start = datetime(2026, 6, 13, 9, 0, tzinfo=hkt)
+now = start + timedelta(days=7)
+week = (now - start) // timedelta(days=7) + 1
+print(week)
+assert week == 2
+```
 
-### Q10. If this skill were retired and replaced by an LLM agent that pulls context on demand, what would be lost and what would be gained?
+**答案 / Answer.** 輸出 `2`。本例使用固定 UTC+8 算術；生產日曆排程宜使用 `zoneinfo.ZoneInfo("Asia/Hong_Kong")` 的具名時區。[3]
 
-**Answer.** **Lost:** (i) the cohort rhythm of Saturday 9 AM (DG-2 disagreement would resolve toward asynchronous); (ii) the deterministic idempotence (MM-5); (iii) the cost profile — the current Python script is essentially zero-cost per run, while an LLM call costs ~\$0.001–\$0.01 per message (Anthropic 2024 pricing). **Gained:** (i) personalization — the agent could tailor reflection prompts to the learner's `progress.md` (Wei et al. 2022); (ii) adaptive difficulty — replacing the static knapsack (Q3) with a learned policy; (iii) cross-week consistency checking — the agent can detect if a learner has skipped a prerequisite (e.g., trying to do IK without Linear Algebra). The hybrid — keep the cron trigger but have the body be an LLM call — is probably the right next step, with the idempotence property preserved by caching the LLM response per $(W, \text{cohort})$.
+### SL-2. 將週次映射到 6 週相位
 
----
+**題目 / Given.** `W = 18`，求相位。
 
-## 📚 5DD — Five Deep Dives (Bilingual 中英對照)
+\[
+\Phi=\lfloor(18-1)/6\rfloor+1=3.
+\]
 
-### DD-1. The Cron Trigger as Pedagogical Contract (時間觸發器作為教學契約)
+```python
+def phase(week: int) -> int:
+    if not 1 <= week <= 24:
+        raise ValueError("week must be in 1..24")
+    return (week - 1) // 6 + 1
 
-**EN.** The choice of a Saturday 09:00 HKT cron trigger is not merely an implementation detail — it is a *commitment* to the learner. Each Saturday the system says: "Your cohort is here. This is the week. Show up." This is what Bandura (1977, *Social Learning Theory*) called *structural prompts* — environmental cues that raise the probability of a behaviour without coercion. The deterministic week-index function $W(t) = \lfloor (t-t_0)/604800 \rfloor + 1$ means that the system never "decides" what week it is; it *measures*. This is the Lamport (1978) temporal-ordering principle applied to pedagogy: the curriculum is a totally ordered set of 24 weeks, and time itself is the partial order that resolves them.
+print(phase(18))
+assert [phase(w) for w in (1, 6, 7, 12, 13, 18, 19, 24)] == [1, 1, 2, 2, 3, 3, 4, 4]
+```
 
-**中文.** 揀星期六早上 09:00 HKT 做 cron trigger 唔只係 implementation detail——佢係對學習者嘅一個 *承諾*。每個星期六，系統會講：「你嘅 cohort 喺度喇。呢個禮拜。做喇。」呢個就係 Bandura (1977, *社會學習理論*) 所講嘅 *structural prompts*——環境提示，唔靠強制力但提高某個行為嘅發生概率。確定性嘅週次函數 $W(t) = \lfloor (t-t_0)/604800 \rfloor + 1$ 代表系統永遠唔係「決定」而家係第幾週，係 *量度*。呢個就係 Lamport (1978) 嘅 temporal-ordering principle 應用喺教學：個 curriculum 係一個 24 週嘅全序集合，時間本身就係 resolve 佢嗰個偏序。
+**答案 / Answer.** W18 屬第 3 階段；邊界測試涵蓋四個階段的首尾週。
 
----
+### SL-3. 驗證課程開始日星期幾
 
-### DD-2. The Three-Section Output as a Cognitive Stack (三段式輸出作為認知堆疊)
+**題目 / Given.** 驗證示例日期 2026-06-13 是否星期六。
 
-**EN.** Each weekly message has three sections: 📖 Theory, 💻 Practice, 📝 Reflection. This is not arbitrary; it is a direct implementation of Bloom's (1956) cognitive ladder. The 📖 section targets *Knowledge* and *Comprehension* (the lowest two rungs) — the learner *recognises* and *paraphrases* canonical material. The 💻 section targets *Application* and *Analysis* — the learner *uses* the material in a simulator and *decomposes* a working robot into subsystems. The 📝 section targets *Synthesis* and *Evaluation* — the learner *integrates* across weeks and *judges* their own progress. The output is thus a *Bloom-compliant information architecture* (Churches 2008, *Bloom's Digital Taxonomy* update).
+```python
+from datetime import date
 
-**中文.** 每個週末訊息都有三個 section：📖 理論、💻 實作、📝 反思。呢個唔係隨意設計，係直接實踐 Bloom (1956) 嘅認知階梯。📖 section 對應 *Knowledge* 同 *Comprehension*（最低兩級）——學習者 *識別* 同 *改寫* canonical 嘅材料。💻 section 對應 *Application* 同 *Analysis*——學習者 *運用* 個 material 喺 simulator，再 *拆解* 一個運作中嘅 robot 為子系統。📝 section 對應 *Synthesis* 同 *Evaluation*——學習者 *整合* 多週所學並 *評價* 自己嘅進度。所以呢個 output 係一個 *Bloom-compliant information architecture*（Churches 2008, *Bloom's Digital Taxonomy* 更新版）。
+epoch = date(2026, 6, 13)
+print(epoch.strftime("%A"), epoch.weekday())
+assert epoch.weekday() == 5  # Monday=0, Saturday=5
+```
 
----
+**答案 / Answer.** `Saturday 5`。日期正確不等於排程已獲核准；兩者是不同檢查。
 
-### DD-3. The Epoch as a Single Source of Truth (Epoch 作為 Single Source of Truth)
+### SL-4. 由質量與剛度求自然角頻率
 
-**EN.** All 24 weeks are derivable from one scalar: `BOOTCAMP_START = 2026-06-13`. This is the *information-hiding* principle of Parnas (1972) applied to time. The day-of-week, the week-number, the phase, even the *which Saturday of 2026* — all are computable from this one anchor plus the system clock. The alternative — a persistent `current_week` state — would be *denormalized*: it could disagree with the epoch, and the disagreement would be silent. With recomputation, the truth is mathematical. The downside is that *epoch changes are catastrophic*: shifting the start by 3 days changes every past week's number. The design therefore treats the epoch as *write-once immutable* — an unstated but real engineering constraint.
+**題目 / Given.** `m = 1 kg`、`k = 100 N/m`，求 `ωₙ`。
 
-**中文.** 全部 24 週都由一個 scalar 推導：`BOOTCAMP_START = 2026-06-13`。呢個就係 Parnas (1972) 嘅 *information-hiding* principle 應用喺時間上。星期幾、週次、phase、甚至係 2026 年嘅第幾個星期六——全部都可以由呢個 anchor 加系統時鐘計出嚟。另一個選擇係 persistent `current_week` state——但嗰個係 *denormalized*：佢可以同 epoch 出現分歧，而分歧係無聲嘅。用 recomputation，個 truth 係數學性嘅。缺點係 *epoch 改動係災難性嘅*：將開始日期移 3 日會改變每個過去嘅週號。所以呢個設計將 epoch 視為 *write-once immutable*——一個無聲寫出但真實存在嘅工程約束。
+\[
+\omega_n=\sqrt{k/m}=10\,rad/s,\qquad f_n=\omega_n/(2\pi)=1.592\,Hz.
+\]
 
----
+```python
+from math import pi, sqrt
 
-### DD-4. Simulator-Anchored Learning vs. Paper-Only Reading (模擬器為錨 vs. 純文檔閱讀)
+m = 1.0       # kg
+k = 100.0     # N/m
+omega_n = sqrt(k / m)
+f_n = omega_n / (2 * pi)
+print(f"omega_n={omega_n:.3f} rad/s; f_n={f_n:.3f} Hz")
+assert abs(omega_n - 10.0) < 1e-12
+assert abs(f_n - 1.592) < 0.001
+```
 
-**EN.** The skill mandates **2 simulator tasks per week**, anchored on a 3R arm and a warehouse-robot demo. This is an example of *embodied cognition* in curricula (Wilson 2002, *American Psychologist*; Abrahamson 2009, *Educational Researcher*): the hand-eye coordination of commanding a simulated arm activates sensorimotor schemas that pure reading cannot. Spong, Hutchinson & Vidyasagar (2006, *Robot Modeling and Control*) explicitly use the 3R arm as their Chapter 4 case study, which makes it a *canonical* anchor for any robotics curriculum. The warehouse-robot side complements with *mobile manipulation* — Thrun, Burgard & Fox (2005) cover this in their *Probabilistic Robotics* textbook. Together they span static and mobile paradigms.
+**答案 / Answer.** `ωₙ = 10 rad/s`，`fₙ ≈ 1.592 Hz`。角頻率和頻率不能混用。
 
-**中文.** 呢個 skill 規定每週要 **2 個 simulator tasks**，以 3R 機械臂同倉庫機械人 demo 為錨。呢個係 *embodied cognition* 喺課程設計上嘅實踐（Wilson 2002, *American Psychologist*; Abrahamson 2009, *Educational Researcher*）：操作模擬機械臂嘅手眼協調可以啟動 sensorimotor schema，純閱讀做唔到。Spong, Hutchinson & Vidyasagar (2006, *Robot Modeling and Control*) 喺 Chapter 4 用 3R arm 做 case study，令佢成為任何機器人課程嘅 *canonical* 錨。倉庫機械人嘅部分補上 *mobile manipulation*——Thrun, Burgard & Fox (2005) 嘅 *Probabilistic Robotics* 教科書有覆蓋。兩者一齊就 span 咗 static 同 mobile 兩個 paradigm。
+### SL-5. 求阻尼比並分類自由響應
 
----
+**題目 / Given.** `m = 1 kg`、`k = 100 N/m`、`c = 2 N·s/m`。
 
-### DD-5. Reflection Prompts as a Delayed Retrieval Trigger (反思提示作為延遲提取觸發器)
+\[
+\zeta=\frac{c}{2\sqrt{km}}=0.10<1.
+\]
 
-**EN.** Karpicke & Blunt (2011, *Science* 331(6018)) showed that *retrieval practice* with a brief reflection step outperforms re-reading by $d = 0.83$ on a 1-week delayed test. Roediger & Karpicke (2006) earlier showed that even *expectation* of a test boosts encoding. The weekly reflection prompt is therefore not a journaling exercise but a *test-expectation cue*: it tells the learner that they will need to *reconstruct* their week. The ideal design — per Karpicke, Blunt & Smith (2012, *Psychological Science*) — is to have the prompt ask for *specific* reconstructions ("describe the IK closed-form for a 3R arm with the last joint as the end-effector") rather than *vague* reflections ("how did this week feel?"). The current spec leaves the prompt *open* — a known weakness.
+```python
+from math import sqrt
 
-**中文.** Karpicke & Blunt (2011, *Science* 331(6018)) 嘅研究顯示，*retrieval practice* 加一個簡短嘅 reflection step 比起重讀喺 1 週延遲測試上面好 $d = 0.83$。Roediger & Karpicke (2006) 早啲嘅研究就顯示，即使只係 *預期* 有測試都可以增強 encoding。所以每週嘅 reflection prompt 唔係寫日記練習，而係一個 *test-expectation cue*：佢告訴學習者佢哋需要 *reconstruct* 自己嗰個禮拜。按照 Karpicke, Blunt & Smith (2012, *Psychological Science*) 嘅理想設計，prompt 應該要求 *specific* 嘅 reconstruction（「描述 3R arm 嘅 IK closed-form，最後 joint 係 end-effector」），而唔係 *vague* 嘅 reflection（「呢個禮拜感覺如何？」）。現時嘅 spec 將 prompt 留為 *open*——呢個係一個已知嘅弱點。
+m, k, c = 1.0, 100.0, 2.0
+zeta = c / (2 * sqrt(k * m))
+kind = "underdamped" if zeta < 1 else "critical" if zeta == 1 else "overdamped"
+print(f"zeta={zeta:.3f}; {kind}")
+assert abs(zeta - 0.1) < 1e-12
+assert kind == "underdamped"
+```
 
----
+**答案 / Answer.** `ζ = 0.10`，系統欠阻尼；分類係數需使用同一套線性黏性阻尼模型。[6]
 
-## ✍️ 10SL — Ten Self-Test Solutions
+### SL-6. 求阻尼自然角頻率與週期
 
-### SL-1. Derive the week number from a Unix timestamp.
+**題目 / Given.** 使用 SL-4、SL-5 數值，求 `ω_d` 與週期 `T_d`。
 
-**Given.** Epoch `t_0 = 2026-06-13 00:00 UTC = 1787270400` (Unix). Current timestamp $t$.
+\[
+\omega_d=\omega_n\sqrt{1-\zeta^2}=9.950\,rad/s,\quad T_d=2\pi/\omega_d\approx0.6315\,s.
+\]
 
-**Derivation.** Each week is exactly 604 800 seconds. The number of complete weeks elapsed is:
+```python
+from math import pi, sqrt
 
-$$n = \left\lfloor \frac{t - t_0}{604800} \right\rfloor$$
+omega_n, zeta = 10.0, 0.1
+omega_d = omega_n * sqrt(1 - zeta**2)
+period = 2 * pi / omega_d
+print(f"omega_d={omega_d:.3f} rad/s; T_d={period:.4f} s")
+assert abs(omega_d - 9.949874) < 1e-5
+assert abs(period - 0.6315) < 0.001
+```
 
-The displayed week is $W = n + 1$ (because the bootcamp *starts* at $t = t_0$, which is week 1, not week 0). For $t = 1787875200$ (= 2026-06-20 00:00 UTC, the next Saturday):
+**答案 / Answer.** 阻尼角頻率約 `9.950 rad/s`，阻尼振動週期約 `0.6315 s`。
 
-$$n = \left\lfloor \frac{1787875200 - 1787270400}{604800} \right\rfloor = \left\lfloor \frac{604800}{604800} \right\rfloor = 1$$
+### SL-7. 由相鄰峰值估算對數衰減率
 
-so $W = 2$. ✓
+**題目 / Given.** 相鄰同方向峰值 `x₁ = 10 mm`、`x₂ = 7.30 mm`。
 
----
+\[
+\delta=\ln(x_1/x_2)=0.3155,\quad \zeta=\frac{\delta}{\sqrt{4\pi^2+\delta^2}}\approx0.0501.
+\]
 
-### SL-2. Determine the phase from week number $W$.
+```python
+from math import log, pi, sqrt
 
-**Derivation.** Phase boundaries are at $W \in \{7, 13, 19\}$. The phase function is:
+x1, x2 = 10.0, 7.30  # mm; ratio is dimensionless
+log_dec = log(x1 / x2)
+zeta = log_dec / sqrt((2 * pi)**2 + log_dec**2)
+print(f"delta={log_dec:.4f}; zeta={zeta:.4f}")
+assert abs(zeta - 0.0501) < 0.001
+```
 
-$$\Phi(W) = 1 + \sum_{k=1}^{3} \mathbb{1}[W \ge 6k + 1]$$
+**答案 / Answer.** 對數衰減率約 0.3155，阻尼比約 0.0501。兩峰需為相鄰同方向峰值。
 
-where $\mathbb{1}$ is the indicator function. Concretely:
+### SL-8. 求彈簧儲能並作量綱檢查
 
-| $W$ | $\Phi$ |
-|---|---|
-| 1–6 | 1 |
-| 7–12 | 2 |
-| 13–18 | 3 |
-| 19–24 | 4 |
+**題目 / Given.** `k = 200 N/m`、壓縮量 `x = 0.10 m`。
 
-For $W = 18$: all three indicators are 0, so $\Phi = 1$. (Wait — let me recompute.) Actually the indicator $\mathbb{1}[W \ge 7]$ for $W=18$ is 1, $\mathbb{1}[W \ge 13]$ is 1, $\mathbb{1}[W \ge 19]$ is 0. Sum = 2, so $\Phi = 3$. ✓
+\[
+U=\tfrac12kx^2=1.00\,J.
+\]
 
----
+```python
+k, x = 200.0, 0.10
+energy = 0.5 * k * x**2
+print(f"U={energy:.2f} J")
+assert abs(energy - 1.0) < 1e-12
+```
 
-### SL-3. Validate that `BOOTCAMP_START` is a Saturday.
+**答案 / Answer.** 儲能為 `1.00 J`；`(N/m)·m² = N·m = J`。
 
-**Derivation.** Use Zeller's congruence (Zeller 1882, *Proceedings of the Royal Society of London*). For Gregorian dates, let $q$ = day, $m$ = month (3 = March, 4 = April, …, 14 = February), $Y$ = adjusted year (Jan/Feb treated as months 13/14 of previous year), $K = Y \bmod 100$, $J = \lfloor Y / 100 \rfloor$:
+### SL-9. 平面 2R 機械臂正運動學
 
-$$h = \left( q + \left\lfloor \frac{13(m+1)}{5} \right\rfloor + K + \left\lfloor \frac{K}{4} \right\rfloor + \left\lfloor \frac{J}{4} \right\rfloor - 2J \right) \bmod 7$$
+**題目 / Given.** 連桿長 `L₁ = 0.30 m`、`L₂ = 0.20 m`，關節角 `θ₁ = 30°`、`θ₂ = 60°`。求末端座標。
 
-For 2026-06-13: $q=13$, $m=6$, $Y=2026$, $K=26$, $J=20$:
+\[
+x=L_1\cos\theta_1+L_2\cos(\theta_1+\theta_2)=0.2598\,m,
+\]
+\[
+y=L_1\sin\theta_1+L_2\sin(\theta_1+\theta_2)=0.3500\,m.
+\]
 
-$$h = \left( 13 + \left\lfloor \frac{13 \cdot 7}{5} \right\rfloor + 26 + \left\lfloor \frac{26}{4} \right\rfloor + \left\lfloor \frac{20}{4} \right\rfloor - 40 \right) \bmod 7$$
-$$= \left( 13 + 18 + 26 + 6 + 5 - 40 \right) \bmod 7 = 28 \bmod 7 = 0$$
+```python
+from math import cos, radians, sin
 
-Zeller's $h = 0$ is Saturday. ✓ For Python validation, this would be `datetime(2026, 6, 13).weekday() == 5` (where Mon=0).
+L1, L2 = 0.30, 0.20
+t1, t2 = radians(30), radians(60)
+x = L1 * cos(t1) + L2 * cos(t1 + t2)
+y = L1 * sin(t1) + L2 * sin(t1 + t2)
+print(f"x={x:.4f} m; y={y:.4f} m")
+assert abs(x - 0.2598076) < 1e-6
+assert abs(y - 0.35) < 1e-12
+```
 
----
+**答案 / Answer.** 末端位置約 `(0.2598, 0.3500) m`。關節角採弧度輸入三角函式。[1]
 
-### SL-4. Compute the energy stored in a 200 N/m spring compressed by 0.1 m.
+### SL-10. 用等時間步長求平均機械功率
 
-**Given.** $k = 200\,\text{N/m}$, $x = 0.1\,\text{m}$.
+**題目 / Given.** 轉軸扭矩 `τ = 2.0 N·m`，角速度 `ω = 150 rpm`。求功率。
 
-**Derivation.** Hooke's law (Hooke 1678, *Lectures de Potentia Restitutiva*) gives $U = \frac{1}{2}kx^2$:
+\[
+\omega=150\frac{2\pi}{60}=5\pi\,rad/s,\qquad P=\tau\omega=31.42\,W.
+\]
 
-$$U = \frac{1}{2}(200)(0.1)^2 = \frac{1}{2}(200)(0.01) = 1\,\text{J}$$
+```python
+from math import pi
 
----
+torque = 2.0            # N m
+speed_rpm = 150.0
+omega = speed_rpm * 2 * pi / 60
+power = torque * omega
+print(f"omega={omega:.3f} rad/s; P={power:.2f} W")
+assert abs(power - 31.4159) < 0.001
+```
 
-### SL-5. Compute the period of a 1 m pendulum on Earth.
+**答案 / Answer.** 軸功率約 `31.42 W`。此值假設給定扭矩與轉速同時成立且忽略傳動損失。
 
-**Given.** $L = 1\,\text{m}$, $g = 9.81\,\text{m/s}^2$.
+## 5MR — Five Mermaid Diagrams
 
-**Derivation.** For small oscillations, the period of a simple pendulum is:
-
-$$T = 2\pi\sqrt{\frac{L}{g}}$$
-
-(Galilei 1638, *Discorsi e Dimostrazioni Matematiche*; derived in standard form by Huygens 1673). Substituting:
-
-$$T = 2\pi\sqrt{\frac{1}{9.81}} = 2\pi \cdot 0.3194 = 2.006\,\text{s}$$
-
----
-
-### SL-6. Compute the photon energy of 500 nm green light.
-
-**Given.** $\lambda = 500\,\text{nm} = 5 \times 10^{-7}\,\text{m}$, $h = 6.626 \times 10^{-34}\,\text{J·s}$, $c = 2.998 \times 10^8\,\text{m/s}$.
-
-**Derivation.** Planck (1901, *Annalen der Physik*) relation $E = h\nu = hc/\lambda$:
-
-$$E = \frac{(6.626 \times 10^{-34})(2.998 \times 10^8)}{5 \times 10^{-7}} = \frac{1.986 \times 10^{-25}}{5 \times 10^{-7}} = 3.97 \times 10^{-19}\,\text{J}$$
-
-In electron-volts: $E = 3.97 \times 10^{-19} / 1.602 \times 10^{-19} = 2.48\,\text{eV}$. ✓ This is in the visible green band (2.0–2.5 eV roughly).
-
----
-
-### SL-7. Find the de Broglie wavelength of a 100 eV electron.
-
-**Given.** $KE = 100\,\text{eV} = 1.602 \times 10^{-17}\,\text{J}$, $m_e = 9.11 \times 10^{-31}\,\text{kg}$, $h = 6.626 \times 10^{-34}\,\text{J·s}$.
-
-**Derivation.** de Broglie (1924, *Thèses de doctorat*) wavelength $\lambda = h/p$ with non-relativistic momentum $p = \sqrt{2mKE}$:
-
-$$p = \sqrt{2(9.11 \times 10^{-31})(1.602 \times 10^{-17})} = \sqrt{2.92 \times 10^{-47}} = 5.40 \times 10^{-24}\,\text{kg·m/s}$$
-
-$$\lambda = \frac{6.626 \times 10^{-34}}{5.40 \times 10^{-24}} = 1.23 \times 10^{-10}\,\text{m} = 0.123\,\text{nm}$$
-
-This is X-ray territory — confirming that 100 eV electrons are useful for crystallography (Davisson & Germer 1927).
-
----
-
-### SL-8. Compute the Schwarzschild radius of the Sun.
-
-**Given.** $M_\odot = 1.989 \times 10^{30}\,\text{kg}$, $G = 6.674 \times 10^{-11}\,\text{m}^3/\text{kg·s}^2$, $c = 2.998 \times 10^8\,\text{m/s}$.
-
-**Derivation.** Schwarzschild (1916, *Sitzungsberichte der Preussischen Akademie der Wissenschaften*) radius:
-
-$$r_s = \frac{2GM}{c^2}$$
-
-$$r_s = \frac{2(6.674 \times 10^{-11})(1.989 \times 10^{30})}{(2.998 \times 10^8)^2} = \frac{2.655 \times 10^{20}}{8.988 \times 10^{16}} = 2.954 \times 10^3\,\text{m} \approx 2.95\,\text{km}$$
-
----
-
-### SL-9. Find the ground-state energy of a particle in a 1 nm infinite well.
-
-**Given.** $L = 10^{-9}\,\text{m}$, $m = 9.11 \times 10^{-31}\,\text{kg}$ (electron).
-
-**Derivation.** The energy levels of a particle in a 1D box (Schrödinger 1926) are:
-
-$$E_n = \frac{n^2 h^2}{8 m L^2}, \quad n = 1, 2, 3, \ldots$$
-
-For $n = 1$:
-
-$$E_1 = \frac{(6.626 \times 10^{-34})^2}{8(9.11 \times 10^{-31})(10^{-9})^2} = \frac{4.39 \times 10^{-67}}{7.29 \times 10^{-48}} = 6.02 \times 10^{-20}\,\text{J} \approx 0.376\,\text{eV}$$
-
-(Per Griffiths 2018, *Introduction to Quantum Mechanics*, §2.2.)
-
----
-
-### SL-10. Compute the time-dilation factor for a spacecraft at $v = 0.5c$.
-
-**Given.** $v = 0.5c$.
-
-**Derivation.** Lorentz factor (Einstein 1905, *Annalen der Physik* 17):
-
-$$\gamma = \frac{1}{\sqrt{1 - v^2/c^2}} = \frac{1}{\sqrt{1 - 0.25}} = \frac{1}{\sqrt{0.75}} = 1.1547$$
-
-One year on the spacecraft equals $\gamma$ years on Earth: $1 \times 1.1547 = 1.1547$ years. The famous Hafele–Keating experiment (1972, *Science* 177) measured this $\gamma$ factor for commercial jets and confirmed the prediction to within experimental uncertainty.
-
----
-
-## 🗺️ 5MR — Five Mermaid Diagrams (5 distinct types)
-
-### MR-1. Flowchart — Cron Trigger Logic
+### MR-1. Flowchart — 從觸發到可驗收週包
 
 ```mermaid
 flowchart TD
-    A[Cron: Sat 09:00 HKT] --> B{Valid epoch?}
-    B -- No --> C[Alert admin]
-    B -- Yes --> D[Compute W = floor(t - t0)/7days + 1]
-    D --> E{W in 1..24?}
-    E -- No --> F[Return idle]
-    E -- Yes --> G[Lookup phase Phi = table W]
-    G --> H[Select 2-3 courses from corpus]
-    G --> I[Select 2 simulator tasks]
-    G --> J[Generate reflection prompts]
-    H --> K[Assemble markdown message]
-    I --> K
-    J --> K
-    K --> L[Deliver to learner]
+    A[排程觸發] --> B[讀取時區與 cohort 起點]
+    B --> C{週次在 1 到 24 之內？}
+    C -- 否 --> D[回報未開始或已結束]
+    C -- 是 --> E[查詢週成果與前置條件]
+    E --> F[組成概念、實作、交付證據]
+    F --> G{交付鍵已存在？}
+    G -- 是 --> H[記錄重跑並避免重複通知]
+    G -- 否 --> I[發送並寫入交付紀錄]
+    I --> J[學員提交可驗收證據]
+    J --> K[回饋與進度分開更新]
 ```
 
----
-
-### MR-2. State Diagram — Weekly Phase Progression
+### MR-2. State diagram — 24 週排程狀態
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Phase1: t = t0
-    Phase1: Foundations (W1-W6)
-    Phase2: Mechatronics (W7-W12)
-    Phase3: Robotics (W13-W18)
-    Phase4: Integration (W19-W24)
-    Phase1 --> Phase2: W = 7
-    Phase2 --> Phase3: W = 13
-    Phase3 --> Phase4: W = 19
-    Phase4 --> [*]: W = 24
-    note right of Phase1: Bloom: Knowledge + Comprehension
-    note right of Phase2: Bloom: Application + Analysis
-    note right of Phase3: Bloom: Synthesis
-    note right of Phase4: Bloom: Evaluation
-```
-
----
-
-### MR-3. Class Diagram — Skill Module Structure
-
-```mermaid
-classDiagram
-    class BootcampWeekly {
-        +date BOOTCAMP_START
-        +dict PHASE_TABLE
-        +list COURSE_CORPUS
-        +list SIMULATOR_TASKS
-        +current_week() int
-        +current_phase() int
-        +select_courses(W) list
-        +select_tasks(W) list
-        +reflection_prompts(W) list
-        +render(W) str
+    [*] --> 未開始
+    未開始 --> W1_W6: 到達課程起點
+    W1_W6 --> W7_W12: 完成六週日曆區間
+    W7_W12 --> W13_W18: 完成十二週日曆區間
+    W13_W18 --> W19_W24: 完成十八週日曆區間
+    W19_W24 --> 已結束: 超過第二十四週
+    已結束 --> [*]
+    state W1_W6 {
+        [*] --> Phase1
+        Phase1: 基礎建模與量綱
     }
-    class ProgressTracker {
-        +path progress_md
-        +completed_weeks set
-        +mark_done(W)
-        +next_pending() int
+    state W7_W12 {
+        [*] --> Phase2
+        Phase2: 感測、致動與控制
     }
-    class CronScheduler {
-        +cron_expr string
-        +tz string
-        +trigger_now()
+    state W13_W18 {
+        [*] --> Phase3
+        Phase3: 機器人運動學與模擬
     }
-    CronScheduler --> BootcampWeekly : invokes
-    BootcampWeekly --> ProgressTracker : reads
-    BootcampWeekly --> COURSE_CORPUS : queries
-```
-
----
-
-### MR-4. ER Diagram — Curriculum Data Model
-
-```mermaid
-erDiagram
-    COHORT ||--o{ LEARNER : has
-    LEARNER ||--o{ PROGRESS : writes
-    COHORT ||--|{ WEEK : runs
-    WEEK ||--|{ PHASE : belongs_to
-    WEEK ||--o{ COURSE_REF : contains
-    WEEK ||--o{ SIMULATOR_TASK : contains
-    WEEK ||--o{ REFLECTION : contains
-    COURSE_REF }o--|| COURSE : references
-    SIMULATOR_TASK }o--|| DEMO : references
-    COHORT {
-        date start_date
-        int size
-        string tz
-    }
-    WEEK {
-        int number PK
-        date saturday_date
-        int phase FK
-    }
-    PHASE {
-        int id PK
-        string focus
-        int bloom_min
-        int bloom_max
-    }
-    COURSE {
-        string path PK
-        string title
-        float difficulty
-    }
-    LEARNER {
-        string id PK
-        string name
-    }
-    PROGRESS {
-        int week FK
-        string learner FK
-        bool done
-        string notes
+    state W19_W24 {
+        [*] --> Phase4
+        Phase4: 系統整合與驗證
     }
 ```
 
----
-
-### MR-5. Sequence Diagram — Saturday 09:00 HKT Interaction
+### MR-3. Sequence diagram — 去重與重播
 
 ```mermaid
 sequenceDiagram
-    participant OS as OS Cron
-    participant OC as OpenClaw
-    participant SK as bootcamp_weekly.py
-    participant PT as progress.md
-    participant CC as courses/ corpus
-    participant DM as demos/ simulator
-    participant L as Learner (chat)
-
-    OS->>OC: 09:00 HKT Sat tick
-    OC->>SK: invoke bootcamp_weekly
-    SK->>SK: compute W, Phi from t
-    SK->>PT: read completed weeks
-    SK->>CC: lookup 2-3 courses
-    SK->>DM: lookup 2 simulator tasks
-    SK->>SK: build markdown
-    SK->>OC: return message
-    OC->>L: deliver formatted message
-    L->>L: read 📖 Theory
-    L->>DM: open simulator 💻 Practice
-    L->>PT: update 📝 Reflection + completion
-    PT-->>SK: (next Sat) read fresh state
+    participant Clock as 日曆觸發器
+    participant Skill as Weekly Skill
+    participant Calendar as 時區與週次服務
+    participant Store as 交付紀錄
+    participant Learner as 學員
+    Clock->>Skill: 執行一次或重試
+    Skill->>Calendar: 查 cohort 的本地時間與週次
+    Calendar-->>Skill: 週次、相位、課程版本
+    Skill->>Store: 查詢 cohort-week-version 鍵
+    alt 已交付
+        Store-->>Skill: 已存在
+        Skill-->>Clock: 不重複發送並記錄重跑
+    else 尚未交付
+        Store-->>Skill: 無紀錄
+        Skill->>Learner: 發送週包
+        Skill->>Store: 寫入交付時間與唯一鍵
+    end
 ```
 
----
+### MR-4. Class diagram — 資料責任分界
 
-## Closing Notes
+```mermaid
+classDiagram
+    class Schedule {
+        +timezone_id
+        +start_at
+        +week_number(now)
+        +phase(week)
+    }
+    class CurriculumWeek {
+        +week_number
+        +version
+        +outcomes
+        +activities
+        +evidence
+    }
+    class DeliveryRecord {
+        +cohort_id
+        +week_number
+        +version
+        +sent_at
+        +idempotency_key
+    }
+    class LearnerProgress {
+        +learner_id
+        +completed_items
+        +evidence_uri
+        +feedback
+    }
+    Schedule --> CurriculumWeek : selects
+    CurriculumWeek --> DeliveryRecord : renders
+    LearnerProgress ..> CurriculumWeek : demonstrates
+    DeliveryRecord ..> LearnerProgress : does_not_overwrite
+```
 
-The Bootcamp Weekly Skill is a small artefact that encodes a large pedagogical thesis: **that the cadence of a curriculum is itself a learning variable**, and that a deterministic, idempotent, cohort-synchronised trigger is the simplest implementation of that thesis. The five mental models (temporal state machine, layered prompting, scaffolding, phased competence, idempotent recomputation) compose into a defensible design. The three disagreements (cron vs. mastery, sync vs. async, bundled vs. spaced) are live tensions that future revisions of the skill should resolve empirically rather than rhetorically. The deep dives and self-tests anchor the abstract design in concrete physics and pedagogy, and the five distinct Mermaid diagrams — flowchart, state, class, ER, sequence — capture the system from five complementary perspectives.
+### MR-5. Requirement traceability — 目標到評量證據
 
-**References cited in this body:**
-- Bandura, A. (1977). *Social Learning Theory*. Prentice-Hall.
-- Bloom, B. S. (1956). *Taxonomy of Educational Objectives*. Longman.
-- Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., & Rohrer, D. (2006). *Psychological Bulletin*, 132(3), 429.
-- Chi, M. T. H., Bassok, M., Lewis, M. W., Reimann, P., & Glaser, R. (1989). *Cognitive Science*, 13(2), 145.
-- de Broglie, L. (1924). *Thèses de doctorat*. Sorbonne.
-- Dreyfus, H. L., & Dreyfus, S. E. (1980). *Mind over Machine*. Free Press.
-- Einstein, A. (1905). *Annalen der Physik*, 17, 891.
-- Fielding, R. T. (2000). *Architectural Styles and the Design of Network-Based Software Architectures* (dissertation). UC Irvine.
-- Griffiths, D. J. (2018). *Introduction to Quantum Mechanics*. Cambridge University Press.
-- Hafele, J. C., & Keating, R. E. (1972). *Science*, 177, 166.
-- Karpicke, J. D., & Blunt, J. R. (2011). *Science*, 331(6018), 772.
-- Keller, F. S. (1968). *Journal of Applied Behavior Analysis*, 1(1), 79.
-- Kizilcec, R. F., & Reich, J. (2020). *PNAS*, 117(15), 8840.
-- Lamport, L. (1978). *Communications of the ACM*, 21(7), 558.
-- Mayer, R. E. (2021). *Cognitive Theory of Multimedia Learning*. Cambridge.
-- Newton, I. (1687). *Philosophiæ Naturalis Principia Mathematica*.
-- Parnas, D. L. (1972). *Communications of the ACM*, 15(12), 1053.
-- Roediger, H. L., & Karpicke, J. D. (2006). *Psychological Science*, 17(3), 249.
-- Schrödinger, E. (1926). *Annalen der Physik*, 79, 361.
-- Spong, M. W., Hutchinson, S., & Vidyasagar, M. (2006). *Robot Modeling and Control*. Wiley.
-- Thrun, S., Burgard, W., & Fox, D. (2005). *Probabilistic Robotics*. MIT Press.
-- Vogels, W. (2009). *All Things Distributed* blog (CTO@Amazon).
-- Vygotsky, L. S. (1978). *Mind in Society*. Harvard University Press.
-- Wei, J., et al. (2022). *Emergent Abilities of Large Language Models*. TMLR.
-- Wood, D., Bruner, J. S., & Ross, G. (1976). *Journal of Child Psychology and Psychiatry*, 17(2), 89.
-- Zeller, J. (1882). *Proceedings of the Royal Society of London*, 32, 432.
+```mermaid
+flowchart LR
+    A[成果：估算阻尼比] --> B[概念：自由衰減模型]
+    B --> C[活動：量測相鄰峰值]
+    C --> D[計算：對數衰減率]
+    D --> E[程式：重算與單位檢查]
+    E --> F[證據：表格、程式輸出、假設]
+    F --> G{評量準則通過？}
+    G -- 是 --> H[標記成果達成]
+    G -- 否 --> I[針對錯誤類型補練]
+    I --> C
+```
+
+## References
+
+[1]: https://www4.mae.cuhk.edu.hk/mechanical-and-automation-engineering/ "CUHK Department of Mechanical and Automation Engineering Programme and Course Descriptions"
+[2]: https://datatracker.ietf.org/doc/html/rfc5545 "RFC 5545 Internet Calendaring and Scheduling Core Object Specification"
+[3]: https://docs.python.org/3/library/datetime.html "Python datetime Basic Date and Time Types"
+[4]: https://dl.acm.org/doi/10.1145/359545.359563 "Lamport Time Clocks and the Ordering of Events in a Distributed System"
+[5]: https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf "NASA Systems Engineering Handbook"
+[6]: https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/pages/mechanical-vibration/ "MIT OpenCourseWare Engineering Dynamics Mechanical Vibration"
+[7]: https://pubmed.ncbi.nlm.nih.gov/21252317/ "Karpicke and Blunt Retrieval Practice Produces More Learning Than Elaborative Studying with Concept Mapping"
