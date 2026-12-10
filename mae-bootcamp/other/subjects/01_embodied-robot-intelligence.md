@@ -1,1007 +1,479 @@
 # Course 01: Embodied Robot Intelligence — Deep Study Format
 
-> **Subject**: Embodied Robot Intelligence + Advanced Artificial Intelligence
-> **Week 1 Self-Study Summary** — Built locally a Pygame + Web Embodied Agent Demo, with Figure AI "Gary" warehouse robot as live case study.
-> **Last Updated**: 2026-05-15
+> **Subject / 科目**: Embodied Robot Intelligence + Advanced Artificial Intelligence
+> **Week 1 self-study guide / 第 1 週自學指南**: from sensorimotor control to vision-language-action systems
+> **Scope / 範圍**: Course 01 is a bootcamp subject, not a CUHK course code. Use the robotics, control, probability, and programming prerequisites listed below.
 
----
+## Learning outcomes / 學習成果
 
-## 📌 Overview / 概覽
+By the end, learners can model a robot as a closed-loop dynamical system; explain why embodiment and environment affect policy performance; calculate a linear Kalman update; distinguish a VLA model from a low-level controller; design a basic sim-to-real experiment; and state the assumptions behind a control-barrier safety constraint.
 
-呢個 course 將會用 Deep Study Format，由 embodied cognition 嘅哲學基礎，到 modern Vision-Language-Action (VLA) 模型，到 Figure AI Gary 嘅真實倉庫部署，做一個由 abstract theory 落地到 industrial reality 嘅完整 learning journey。
+完成本課後，學習者能以閉環動態系統描述機械人，解釋身體與環境如何影響策略表現，計算線性 Kalman 更新，分辨 VLA 模型與低層控制器，設計基本 sim-to-real 實驗，並說明控制障礙函數安全限制的假設。
 
-**核心問題 / Core question**: *Can intelligence exist without a body?*
+**Prerequisites / 先修**: vectors and matrices; derivatives; Python 3; elementary probability; Newtonian mechanics. A learner missing one prerequisite should first review the relevant algebra or mechanics rather than skip the worked examples.
 
-| 中 | EN |
-|---|---|
-| 智能必須有「身體」先至存在？ | Must intelligence have a "body" to exist? |
-| LLM 可唔可以做 robot brain？ | Can an LLM serve as a robot brain? |
-| Simulation 同 real world 嘅 gap 有幾大？ | How large is the sim-to-real gap? |
+**Study route / 建議次序**: read MM-1 through MM-5, compare the three disputes, work through DD-1 through DD-5, answer 10Q without notes, then reproduce the 10SL calculations and inspect the five diagrams.
 
----
+## 5MM — Five mental models / 五個心智模型
 
-# 🧠 5MM — Five Mental Models
+### MM-1. Intelligence as a perception–action loop / 智能是感知—動作閉環
 
-> Five specific mental models with equations, numbers, scholars, dates.
+A robot does not merely map a fixed input to an output. Its action changes the world, and that changed world produces the next observation. Brooks argued in 1991 that parallel activity-producing layers coupled directly to perception and action can support useful mobile-robot behaviour without a single central world representation.[1]
 
----
+機械人不是只把固定輸入轉成輸出。動作會改變環境，環境再產生下一次觀測。Brooks 在 1991 年主張，直接連接感知與動作的平行行為層，能在沒有單一中央世界表徵的情況下支援有用的移動機械人行為。[1]
 
-### MM-1. The Perception–Action Loop (感知-動作閉環)
+A general discrete-time model is
 
-**Statement**: 智能唔係單向嘅 input → processing → output，而係一個 closed loop，action 改變 environment，下一個 perception 來自改變後嘅 environment (Fuster 2001; Brooks 1991).
+$$x_{t+1}=f(x_t,u_t,w_t),\qquad y_t=h(x_t)+v_t,\qquad u_t=\pi(y_{0:t},u_{0:t-1}),$$
 
-**Core equation (control-theoretic form)**:
+where $x$ is physical state, $u$ is control, $y$ is observation, and $w,v$ represent process and measurement disturbances. For a scalar sampled system $x_{t+1}=0.9x_t+u_t$, with $x_0=1$ and constant $u=-0.2$, the first state is $x_1=0.7$. The next observation must be interpreted after that physical change. The numeric model is illustrative, not a universal robot parameter.
 
-$$s_{t+1} = f(s_t, a_t), \quad a_t = \pi(o_t), \quad o_t = g(s_t)$$
+**Engineering use / 工程用途**: measure end-to-end delay and closed-loop behaviour, not model inference quality alone. A stable high-level planner cannot compensate for a delayed or saturated actuator indefinitely.
 
-where $s$ = world state, $a$ = action, $o$ = observation, $\pi$ = policy, $f$ = transition, $g$ = sensor model.
+### MM-2. Embodiment changes the task / 身體形態會改變任務
 
-**Closed-loop stability criterion** (for linear case around fixed point $s^*$):
+Embodiment includes the robot's geometry, mass distribution, actuators, sensors, and contact mechanics. These properties shape which states are reachable and which feedback policies are practical. Pfeifer and Bongard (2006) develop this body–brain–environment account; Moravec's 1988 discussion highlights the mismatch between tasks that are easy for humans and tasks that are easy to compute.[2] [3]
 
-$$\|I - \frac{\partial f}{\partial s}\frac{\partial \pi}{\partial o}\frac{\partial g}{\partial s}\|_2 < 1$$
+具身包括機械人的幾何形狀、質量分布、致動器、感測器與接觸力學。這些性質會限制可達狀態，也會改變可行的回饋策略。Pfeifer 與 Bongard（2006）闡述身體、控制與環境的共同作用；Moravec（1988）指出人類容易完成的工作，未必容易計算。[2] [3]
 
-**Key numbers / facts**:
-- Figure AI Gary executes ~1 Perception–Action cycle per 1–2 s during package sortation (Figure AI 2025 demo).
-- Human sensorimotor loop latency: visual ~80–100 ms, auditory ~10 ms (Kandel 2013, *Principles of Neural Science*, 5th ed.).
-- Rodney Brooks' subsumption architecture (Brooks 1986, MIT AI Memo 864) showed 6-legged Genghis robot walking with no central world model — pure loop.
+For a planar two-link arm with link lengths $l_1=l_2=0.30\,\mathrm{m}$, the end-effector position is
 
-**Citation chain**: 
-- Brooks 1991 — *"Intelligence without representation"* (Artificial Intelligence 47:139–159)
-- Fuster 2001 — *"The prefrontal cortex—an update: time is of the essence"*
-- Pfeifer & Bongard 2006 — *How the Body Shapes the Way We Think*
+$$x=l_1\cos q_1+l_2\cos(q_1+q_2),\quad y=l_1\sin q_1+l_2\sin(q_1+q_2).$$
 
-**Engineering implication / 工程啟示**: 一個 robot 嘅 intelligence 唔可以單獨由 brain 評估，必須 measure 個 loop 嘅 closed-loop bandwidth 同穩定性。
+At $q_1=q_2=0$, the hand is at $(0.60,0)\,\mathrm{m}$. At $q_1=0, q_2=\pi$, it is at $(0,0)\,\mathrm{m}$. Thus the same controller and command cannot ignore configuration and morphology.
 
----
+**Engineering use / 工程用途**: design the mechanical embodiment and the learning task together. Report the robot, gripper, camera placement, and contact conditions whenever publishing a manipulation result.
 
-### MM-2. The Embodiment Hypothesis (具身假設)
+### MM-3. State estimation is uncertainty management / 狀態估計是管理不確定性
 
-**Statement**: Intelligent behaviour emerges from the interaction of *body* + *environment* + *control*, not from disembodied computation alone (Varela, Thompson & Rosch 1991; Wilson & Foglia 2016).
+A sensor reading is not the state itself. Kalman's 1960 formulation combines a model prediction with a measurement according to their uncertainty.[4] For the linear model $x_k=Ax_{k-1}+Bu_{k-1}+w_k$ and $z_k=Hx_k+v_k$, the prediction and correction are
 
-**Formulation** (Clark 1997, *Being There*):
+$$\hat{x}_{k|k-1}=A\hat{x}_{k-1|k-1}+Bu_{k-1},\quad P_{k|k-1}=AP_{k-1|k-1}A^T+Q,$$
+$$K_k=P_{k|k-1}H^T(HP_{k|k-1}H^T+R)^{-1},\quad \hat{x}_{k|k}=\hat{x}_{k|k-1}+K_k(z_k-H\hat{x}_{k|k-1}).$$
 
-$$I_{emergent} \neq I_{brain} + I_{body} + I_{environment}$$
-$$I_{emergent} = \Phi(I_{brain}, I_{body}, I_{environment})$$
+Example: predict scalar position $\hat{x}^-=2.0\,\mathrm{m}$ with variance $P^-=0.25\,\mathrm{m}^2$. A sensor reports $z=2.4\,\mathrm{m}$ with variance $R=0.09\,\mathrm{m}^2$. Then $K=0.25/(0.25+0.09)=0.7353$ and $\hat{x}=2.294\,\mathrm{m}$. The estimate moves toward the more precise measurement, but not all the way to it.
 
-where $\Phi$ denotes a non-linear interaction function that produces capabilities not present in any component alone.
+感測值不等於真實狀態。Kalman 在 1960 年提出以模型預測及量測不確定度共同估計狀態的方法。[4] 上述例子中，估計值由 $2.0\,\mathrm{m}$ 更新至約 $2.294\,\mathrm{m}$，因量測雖較精確，仍帶有雜訊。
 
-**Concrete operationalisation** — Moravec's paradox restated quantitatively (Moravec 1988):
+**Assumptions / 假設**: the standard Kalman filter is optimal for a linear system with appropriate Gaussian noise assumptions. For nonlinear robot kinematics, an EKF, UKF, particle filter, or another estimator may be more suitable; one must not call all sensor fusion a Kalman filter.
 
-$$\text{Effort}(X) \propto \frac{1}{\text{Evolutionary age}(X)}$$
+### MM-4. VLA is a policy family, not a safety controller / VLA 是策略模型，不是安全控制器
 
-| Capability | Evolutionary age (Myr) | AI difficulty |
-|---|---|---|
-| Walking | ~500 | High |
-| Object manipulation | ~100 | High |
-| Abstract algebra | ~0.1 | Low (LLMs excel) |
-| Visual recognition | ~500 | Medium (CNNs/ViTs) |
+A vision-language-action model conditions action output on visual input and language. RT-2 by Zitkovich et al. (2023) represents robot actions as tokens and co-fine-tunes vision-language models on web and robot data. Its paper reports about 6,000 evaluation trials and describes 5B and 55B PaLI-X variants plus a 12B PaLM-E variant.[5] OpenVLA by Kim et al. (2024) describes a 7B-parameter model trained on 970,000 real-world robot demonstrations.[6]
 
-**Key numbers**:
-- Human brain has ~86×10⁹ neurons, ~150×10¹² synapses (Herculano-Houzel 2009).
-- A robot arm with 7 DoF has configuration space of dimension 7; adding a gripper + tactile sensing pushes the *effective* state dimensionality to >20 (Khatib 1995).
-- Gary has 2 arms × 7 DoF + 2 grippers + 6 cameras + IMU + force/torque sensors → >18 sensed DoF continuously (Figure AI 2025).
+Vision-language-action（VLA）模型以視覺輸入和語言指令為條件輸出動作。Zitkovich 等人（2023）的 RT-2 把機械人動作表示成 token，並以網頁與機械人資料共同微調視覺語言模型。論文報告約 6,000 次評估試驗，並介紹 5B、55B PaLI-X 及 12B PaLM-E 版本。[5] Kim 等人（2024）的 OpenVLA 則是 7B 參數模型，以 970,000 段真實機械人示範訓練。[6]
 
-**Citations**:
-- Varela, Thompson & Rosch 1991 — *The Embodied Mind*
-- Clark 1997 — *Being There: Putting Brain, Body, and World Together Again*
-- Wilson & Foglia 2016 — *The MIT Encyclopedia of the Cognitive Sciences*
+A simplified policy is $a_t\sim\pi_\theta(a\mid I_t,\ell_t,q_t)$, with image $I$, language instruction $\ell$, and optional proprioception $q$. If a continuous joint target in $[-1,1]$ rad is uniformly quantized into 256 bins, bin width is $2/256=0.0078125$ rad, or about $0.448^\circ$. This is a quantization resolution, not a guarantee of positioning accuracy.
 
-**Engineering implication / 工程啟示**: Build the body first, then the policy. The morphology matters — passive dynamics can simplify control by orders of magnitude (Collins et al. 2005, *Science*: passive-dynamic walker).
+**Engineering use / 工程用途**: separate semantic task selection from servo control and safety supervision. Evaluate latency, action scaling, out-of-distribution scenes, and recovery behaviour on the target robot. A benchmark score is not a safety certificate.
 
----
+### MM-5. Simulation transfer is a distribution-shift problem / 模擬轉移是分布偏移問題
 
-### MM-3. Multi-Modal Sensor Fusion (多模態融合)
+A policy trained under simulated distribution $p_s$ is tested under real distribution $p_r$. A useful performance gap is $\Delta=J_r(\pi)-J_s(\pi)$, where $J$ is a clearly specified expected return or task success rate. A policy-output norm alone is not a meaningful gap unless the state correspondence and action scaling are defined.
 
-**Statement**: Real-world robots must fuse heterogeneous sensors (vision, proprioception, tactile, audio, IMU) with different noise characteristics, latencies, and dimensionalities.
+在模擬分布 $p_s$ 訓練的策略，會在真實分布 $p_r$ 上測試。可用 $\Delta=J_r(\pi)-J_s(\pi)$ 表示效能差距，其中 $J$ 必須明確定義為期望回報或任務成功率。若狀態對應及動作尺度未定義，單看策略輸出差異並不是有意義的 sim-to-real 指標。
 
-**Kalman filter formulation** (Kalman 1960):
+Tobin et al. (2017) randomized simulated image properties and transferred an object-localization network to a real setup. Their reported localization accuracy was about $1.5\,\mathrm{cm}$ in their specific experiment; this is not a general manipulation success rate.[7] Domain randomization samples simulator parameters $\phi\sim p(\phi)$ and optimizes $\mathbb{E}_{\phi}[J(\pi;\phi)]$. Other tools include system identification, real-world demonstrations, and residual adaptation.
 
-$$\hat{x}_{k|k} = \hat{x}_{k|k-1} + K_k(z_k - H\hat{x}_{k|k-1})$$
-$$K_k = P_{k|k-1}H^T(HP_{k|k-1}H^T + R)^{-1}$$
+**Engineering use / 工程用途**: pre-register the real-world test distribution and report both numerator and denominator for success rates. Randomization helps only when its sampled variations cover relevant deployment variation.
 
-**Sensor-characteristic table** (typical humanoid/warehouse robot):
+## 3DG — Three fundamental disagreements / 三個根本分歧
 
-| Modality | Latency | Spatial res. | Noise σ | Sample rate |
-|---|---|---|---|---|
-| RGB camera | 30–60 ms | 1920×1080 px | shot noise ~5% | 30–60 Hz |
-| Depth (RGB-D) | 50–80 ms | 640×480 px | 1–3 mm | 30 Hz |
-| LiDAR | 10–50 ms | 0.1° angular | 2–5 cm | 10–20 Hz |
-| IMU | 1–5 ms | 6-axis | accel ~0.01 m/s² | 200–1000 Hz |
-| Tactile (指尖) | 1–10 ms | 16 taxels | 10 mN | 100–300 Hz |
-| Force/Torque | 1 ms | 6-axis | 0.5 N | 1000 Hz |
+### DG-1. Internal world models or direct sensorimotor coupling?
 
-**Multi-modal fusion equation** (modern learned form, e.g. Perceiver IO Jaegle et al. 2022):
+**Position A — explicit representation**: a robot should estimate objects, geometry, and task state, then plan over that model. This supports prediction and structured replanning.
 
-$$z_{fused} = \text{CrossAttn}(q_{text}, K = [V_{cam}, V_{tac}, V_{proprio}], V = [V_{cam}, V_{tac}, V_{proprio}])$$
+**Position B — direct coupling**: Brooks (1991) argues that layered activities linked to perception and action can solve many situated tasks without a central symbolic model.[1]
 
-**Key numbers**:
-- RT-2 (Brohan et al. 2023, Google DeepMind): VLA model with 55B parameters, trained on 13B instances of web + robotics data.
-- PaLM-E (Driess et al. 2023): 562B params, fuses vision + proprioception + text.
-- Human multi-sensory integration: McGurk effect (McGurk & MacDonald 1976) demonstrates vision dominates audition in speech perception.
+**Tension / 張力**: explicit maps help when goals require long-range reasoning, but model errors can make a planner confidently wrong. Reactive coupling handles local changes quickly, but can fail when the task requires unobserved future consequences. A useful experiment holds hardware fixed and compares map-based, reactive, and hybrid controllers on a test set with occlusion and layout changes.
 
-**Citations**:
-- Kalman 1960 — "A New Approach to Linear Filtering and Prediction Problems"
-- Brohan et al. 2023 — "RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control"
-- Driess et al. 2023 — "PaLM-E: An Embodied Multimodal Language Model"
+### DG-2. End-to-end learned policy or modular system?
 
-**Engineering implication / 工程啟示**: 不要把 sensor fusion 留到最後 — 在 policy 設計時必須對齊 latency budget，否則高頻 IMU 同低頻 vision 會出現 temporal misalignment artifacts。
+**Position A — end-to-end**: train a single policy from observation and instruction to action. RT-2 and OpenVLA demonstrate how pretrained vision-language representations can be connected to robot actions.[5] [6]
 
----
+**Position B — modular**: compose perception, state estimation, planning, control, and safety monitor. Each component has an interface that can be tested independently.
 
-### MM-4. Vision-Language-Action (VLA) Models as Robot Brain
+**Tension / 張力**: end-to-end learning can use statistical regularities across interfaces; modular design makes faults easier to localize. Modules can accumulate interface mismatch, while learned policies can fail opaquely. A fair comparison fixes hardware, training exposure, task distribution, and safety layer, then reports success, latency, and failure categories.
 
-**Statement**: A large pretrained vision-language model can be repurposed to directly output robot actions by treating action tokens as a vocabulary extension (Brohan et al. 2023).
+### DG-3. Scale data and models, or prioritize embodiment and contact?
 
-**Architecture** (RT-2 style):
+**Position A — scaling**: larger and more diverse pretraining can improve semantic generalization. RT-2 and OpenVLA test transfer from web vision-language data and large robot datasets.[5] [6]
 
-$$a_t = \arg\max_{a \in \mathcal{A}} P_\theta(a \mid I_t, \ell_t)$$
+**Position B — embodiment-first**: policy quality also depends on morphology, sensing, contact, and the distribution of physical experience. A model cannot infer unobserved tactile dynamics from image-language pretraining alone.
 
-where $I_t$ = image, $\ell_t$ = language instruction ("pick up the red box"), $a \in \mathcal{A}$ = discrete action tokens (often 256-bin per DoF).
+**Tension / 張力**: scale can reduce data scarcity for semantics, but does not automatically solve force control, wear, latency, or safety. To isolate the contribution of embodiment, compare the same policy with and without proprioceptive or tactile channels under matched training data and report contact-sensitive failures.
 
-**Cross-entropy training objective**:
+## 10Q — Ten probing questions / 十個深入問題
 
-$$\mathcal{L} = -\sum_t \log P_\theta(a_t \mid I_t, \ell_t)$$
+### Q1. What does “embodied” add to the definition of robot intelligence?
 
-**Comparison table** (as of 2025):
+It makes the physical feedback loop part of the system being evaluated. A policy is conditioned by what the body can sense and actuate, and its actions change later observations. Therefore report the body, sensors, environment, and controller interface alongside model details. A language model's ability to describe an action is not evidence that a robot can execute it safely.
 
-| Model | Params | Backbone | Action space | Year |
-|---|---|---|---|---|
-| RT-1 | 35M | FiLM EfficientNet | 7-DoF + gripper | 2022 |
-| RT-2 | 55B | PaLI-X | 7-DoF discrete | 2023 |
-| PaLM-E | 562B | PaLM | continuous via heads | 2023 |
-| OpenVLA | 7.55B | Llama 2 + SigLIP | 7-DoF discrete | 2024 |
-| Gemini Robotics 1.5 | (proprietary) | Gemini | dual-system | 2025 |
+「具身」把物理回饋迴路納入智能系統的定義。策略受身體的感測和致動能力限制，而動作又會改變後續觀測。因此，評估時須交代本體、感測器、環境和控制介面。語言模型能描述動作，不代表機械人能安全執行。
 
-**Key numbers**:
-- RT-2 success rate on unseen objects: 62% (vs 32% for RT-1, Brohan et al. 2023).
-- Gemini Robotics 1.5: claimed 2× improvement on long-horizon tasks vs prior (Google DeepMind 2025).
-- GEN-1 (Figure AI, 2025): used in Gary demo.
+### Q2. Why can a purely reactive controller work in one setting and fail in another?
 
-**Citations**:
-- Brohan et al. 2022 — "RT-1: Robotics Transformer for Real-World Control at Scale"
-- Brohan et al. 2023 — "RT-2"
-- Driess et al. 2023 — "PaLM-E"
-- Kim et al. 2024 — "OpenVLA: An Open-Source Vision-Language-Action Model"
+Reactive feedback can be effective when relevant hazards are observable and the task is local. It may fail when the correct action depends on hidden state or delayed consequences. Brooks's behaviour-based argument is a design hypothesis about useful decompositions, not a theorem that representations are never needed.[1] Test the controller under occlusion, sensor dropouts, and changed task goals.
 
-**Engineering implication / 工程啟示**: VLA 唔係 plug-and-play — safety filtering (e.g., Action Chunking with Transformers, ACT, Zhao et al. 2023) 仍然必要。
+若重要危險可觀測，而且任務局部，反應式回饋可能有效。若決策依賴隱藏狀態或延遲後果，單靠反應可能失效。Brooks 的行為式觀點是對有效系統分解的主張，不是「永遠不需表徵」的定理。[1] 應在遮擋、感測器中斷和目標改變下測試。
 
----
+### Q3. What does the Kalman gain mean physically?
 
-### MM-5. Situated Cognition & Sim-to-Real Gap (情境認知與仿真到現實差距)
+The gain weights the innovation $z-H\hat{x}^-$. In the scalar case $K=P^-/(P^-+R)$, large prior uncertainty $P^-$ increases reliance on the new sensor; large sensor noise $R$ decreases it. It is not an arbitrary smoothing knob. Incorrect noise covariances can make the estimator inconsistent, so validate residuals and covariance assumptions.
 
-**Statement**: 智能係喺 real environment 即時互動中產生嘅；sim-to-real transfer 嘅 gap 係 embodied AI 嘅核心 bottleneck (Such et al. 2018; Zhao et al. 2020).
+Kalman 增益乘上創新量 $z-H\hat{x}^-$。標量情況下 $K=P^-/(P^-+R)$；先驗不確定度較大時更依賴新量測，感測雜訊較大時則降低其權重。它不是任意的平滑旋鈕。雜訊協方差設定錯誤會令估計不一致，故須檢查殘差與協方差假設。
 
-**Sim-to-real gap quantification** (Zhao et al. 2020, *A Survey on Sim2Real*):
+### Q4. What does RT-2's evaluation establish, and what does it not establish?
 
-$$\Delta_{gap} = \mathbb{E}_{s \sim \mu_{real}}[\| \pi_{sim}(s) - \pi_{real}(s) \|]$$
+The paper reports approximately 6,000 evaluation trials and improved generalization on its studied tasks, including novel objects and semantic instructions.[5] That supports claims about those experiments. It does not prove unrestricted household competence, guaranteed safety, or universal transfer to other robots. A result needs the task definition, robot embodiment, success criterion, and comparator.
 
-where $\mu_{real}$ = real state distribution, $\pi_{sim}$ / $\pi_{real}$ = policies trained in sim / real.
+RT-2 論文報告約 6,000 次評估試驗，並在研究所涵蓋的任務中改善泛化，包括新物件與語意指令。[5] 這支持對該實驗的結論，但不能證明它能勝任所有家務、保證安全或普遍轉移到其他機械人。結果須連同任務定義、本體、成功準則及比較基線解讀。
 
-**Three mitigation strategies**:
+### Q5. Why is action tokenization not equivalent to accurate motion control?
 
-1. **Domain randomisation** (Tobin et al. 2017):
-   $$\theta_{sim} \sim \mathcal{U}(\theta_{min}, \theta_{max})$$
-   vary friction, mass, lighting, textures.
+Tokenization discretizes a command representation. It introduces a finite bin width and says nothing by itself about calibration, actuator tracking, backlash, compliance, or contact force. For a $2$ rad range divided into $256$ equal bins, width is $0.0078125$ rad. Physical end-effector error also depends on kinematics and hardware. Measure command error and realized motion separately.
 
-2. **Domain adaptation** (Bousmalis et al. 2018):
-   $$\mathcal{L}_{total} = \mathcal{L}_{task} + \lambda \mathcal{L}_{domain}$$
+動作 token 化是把命令離散編碼。它帶來有限量化寬度，但不會自行保證校準、致動追蹤、齒隙、柔順或接觸力。若 $2$ rad 範圍分成 $256$ 個等寬區間，每格為 $0.0078125$ rad。末端實際誤差還取決於運動學和硬件。命令誤差與實際運動應分別量度。
 
-3. **Real-world fine-tuning** (RT-2 + Figure 2025): only ~hours of teleoperation data suffices for emergent behaviours.
+### Q6. When does domain randomization improve transfer?
 
-**Key numbers**:
-- Gary runs 8+ hours *autonomously* with zero failure in Figure AI's 2025 live demo (Figure AI 2025 livestream).
-- Sim-to-real gap for grasping: typically 15–40% success rate drop without mitigation (James et al. 2017).
-- NVIDIA Isaac Lab (Makoviychuk et al. 2021) achieves 100–1000× real-time for parallelised RL.
+It can help when deployment variation is represented by the randomized parameters and training samples sufficiently cover their relevant range. Tobin et al. (2017) randomized rendering and transferred object localization in a particular setup.[7] Randomizing irrelevant variables wastes data; omitting important friction or camera changes leaves the shift intact. Use ablations and a held-out real test set.
 
-**Citations**:
-- Such et al. 2018 — "Deep Reinforcement Learning for Sim2Real"
-- Tobin et al. 2017 — "Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World"
-- Bousmalis et al. 2018 — "Using Simulation and Domain Adaptation to Improve Efficiency of Deep Robotic Grasping"
-- Makoviychuk et al. 2021 — "Isaac Gym: High Performance GPU-Based Physics Simulation"
+當部署變化能由隨機化參數描述，而且訓練樣本涵蓋其相關範圍時，域隨機化可能改善轉移。Tobin 等人（2017）在特定設定中隨機化影像渲染並轉移物件定位模型。[7] 隨機化無關變量會浪費資料；漏掉重要摩擦或相機變化則仍保留分布偏移。需進行消融實驗和保留真實測試集。
 
-**Engineering implication / 工程啟示**: Sim is for *exploration*, real is for *ground truth*. Never trust a sim-only benchmark for production robotics.
+### Q7. What is the limitation of a control barrier function safety filter?
 
----
+For safe set $\mathcal C=\{x:h(x)\geq0\}$ and control-affine dynamics $\dot{x}=f(x)+g(x)u$, a common sufficient condition is $\dot h+\alpha(h)\geq0$. It can enforce forward invariance under model, regularity, feasibility, and state-estimation assumptions.[8] If no control satisfies the constraint, sensors are wrong, or dynamics are outside the model, the guarantee does not apply automatically.
 
-# ⚔️ 3DG — Three Fundamental Disagreements
+對安全集合 $\mathcal C=\{x:h(x)\geq0\}$ 和控制仿射動態 $\dot{x}=f(x)+g(x)u$，常見充分條件是 $\dot h+\alpha(h)\geq0$。在模型、正則性、可行性和狀態估計假設成立時，它可約束前向不變性。[8] 若沒有控制輸入能滿足限制、感測器失準或真實動態超出模型，保證便不會自動成立。
 
-> Three fundamental disagreements in the field, with Position A + Position B + tension.
+### Q8. Why should a robot system use multiple control time scales?
 
----
+Perception and semantic planning can be slower than motor feedback. A lower-level controller can track setpoints and stop on local hazards while a high-level policy selects the next subgoal. This architecture reduces dependence on continuous large-model inference, but requires explicit timeout, stale-command, and handoff rules. Measure worst-case—not only average—latency.
 
-### DG-1. Symbolism vs. Embodied Anti-Representationism
+視覺感知和語意規劃可能比馬達回饋慢。低層控制器可追蹤設定值並在局部危險時停機，高層策略則選擇下一子目標。這降低系統對大型模型持續推理的依賴，但須明確設定逾時、過期命令和控制權交接規則。應量度最壞延遲，而非只看平均值。
 
-| Aspect | Position A — Symbolism / Cognitivism | Position B — Embodied / Brooksian |
-|---|---|---|
-| Key claim | Intelligence = manipulation of abstract symbols over a world model (Newell & Simon 1976) | Intelligence emerges from sensorimotor loop, no central representation needed (Brooks 1991) |
-| Proponent | Newell & Simon (1976); Lake, Ullman, Tenenbaum (2017) | Brooks (1991); Pfeifer & Bongard (2006) |
-| Evidence | LLMs exhibit reasoning with no body (GPT-4, Gemini 2024) | Insects navigate complex terrain with ~10⁶ neurons (Wehner 2003) |
-| Equation | $$I = f(\text{symbols}, \text{rules})$$ | $$I = f(\text{body}, \text{env}, \text{loop})$$ |
+### Q9. How should one compare a VLA with a modular baseline?
 
-**Tension / 張力**:
-The success of LLMs (zero-body reasoning) and the success of insect-level embodied systems both claim *sufficient* conditions for intelligence. Modern VLA models try to *unify* both — but it is unclear whether unification is principled or merely pragmatic. The deeper question: is the world model inside the head, or distributed across body+environment? (Cf. Clark 2008, *Supersizing the Mind*.)
+Use the same robot, task distribution, number of demonstrations, and safety wrapper. Split evaluation by object, scene, and instruction novelty. Report success with confidence intervals, collisions, dropped objects, recovery count, and wall-clock latency. Without matched exposure, higher performance may reflect more data rather than a better architecture.
 
----
+比較應使用相同機械人、任務分布、示範數量和安全外層。按新物件、新場景及新指令切分測試。報告成功率及信賴區間、碰撞、掉落、復原次數和實際延遲。若訓練資料量不匹配，較佳表現可能只是資料更多，而非架構更好。
 
-### DG-2. End-to-End VLA vs. Modular Pipeline
+### Q10. What is a defensible first embodied-AI experiment?
 
-| Aspect | Position A — End-to-End VLA | Position B — Modular (sense → plan → act) |
-|---|---|---|
-| Key claim | One neural net from pixels + language to actions (RT-2, PaLM-E) | Decompose into perception, planning, control modules |
-| Proponent | Brohan et al. 2023; Figure AI 2025 | Kaelbling & Lozano-Pérez 2017 (TAMP); Sutton 2019 ("bitter lesson") |
-| Strength | Scales with data; emergent generalisation | Interpretable; debuggable; verifiable |
-| Weakness | Opaque failure modes; safety concerns | Brittle at module boundaries; engineering overhead |
+Choose a bounded pick-and-place task with a guarded workspace, one robot, a repeatable object set, and a measurable success criterion. Record RGB, joint state, action commands, timestamps, and failures. Compare a scripted baseline, a feedback controller, and a learned policy. Begin with low speed and an emergency stop, then change one domain variable at a time. Publish the setup and failure cases so another learner can reproduce it.
 
-**Tension / 張力**:
-Safety-critical industries (healthcare, automotive, aerospace) demand verifiability. End-to-end nets are black boxes. Modular pipelines are white boxes but cap performance. Resolution may be *hybrid* (e.g., LeCAR, Qin et al. 2022; diffusion-policy + safety shields). However, the *philosophical* question — should robots *think* before they act? — remains open.
+可辯護的第一個具身 AI 實驗，是在有防護工作區內選擇範圍清楚的取放任務，固定機械人、可重複物件集合和量化成功準則。記錄 RGB、關節狀態、命令、時間戳和失敗。比較腳本基線、回饋控制器與學習策略。先低速並設急停，再逐次改變一個域變量。公開設定和失敗案例，讓其他學習者能重現。
 
----
+## 5DD — Five deep dives / 五個深入研習
 
-### DG-3. Scaling Hypothesis vs. Embodiment-First Research
+### DD-1. From behaviour-based robotics to embodied learning
 
-| Aspect | Position A — Scaling Hypothesis | Position B — Embodiment-First |
-|---|---|---|
-| Key claim | More compute + more data → human-level intelligence (Sutton 2019; Kaplan et al. 2020) | Without morphology & environment, scaling hits a wall |
-| Proponent | OpenAI, DeepMind, Anthropic (LLM-centric) | Pfeifer, Bongard, Iida (Zhejiang, Osaka, ETH) |
-| Evidence | GPT-2 → GPT-4 → GPT-5: emergent capability jumps | Gary (Figure 2025) needs both massive VLM AND physical embodiment |
-| Equation | $$I_{model} \propto N_{params}^{\alpha} \cdot D_{data}^{\beta}$$ | $$I_{system} = I_{model} \cdot I_{body} \cdot I_{env}$$ |
+**EN.** Brooks's 1991 paper describes parallel activity producers that connect directly to the world through perception and action.[1] The key contribution is an architectural challenge: useful behaviour need not wait for a complete symbolic world model. Modern learned policies add statistical representations and broad pretraining, but retain the need for physical feedback. The productive comparison is not “old robotics versus AI”; it is which computations belong in reactive control, state estimation, and task-level reasoning. A robot that only predicts actions offline has not yet demonstrated closed-loop competence.
 
-**Tension / 張力**:
-Sutton's *Bitter Lesson* (2019) says general methods that scale with compute win. Embodiment researchers counter that even GPT-4 cannot reliably pick up an unfamiliar object in a real room without a body. The modern synthesis (e.g., VLA) bets that *both* are needed — but the relative weighting remains the trillion-dollar R&D question of 2025–2030.
+**中文。** Brooks 在 1991 年描述多個平行活動層，透過感知與動作直接連接環境。[1] 其重要挑戰是：有用行為不必等待完整符號世界模型。現代學習策略加入統計表徵和大規模預訓練，仍需要物理回饋。比較重點不是「舊機械人學對新 AI」，而是反應控制、狀態估計和任務推理各自應負責哪些運算。只在離線預測動作，尚未證明閉環能力。
 
----
+### DD-2. Kalman filtering as an auditable sensor-fusion baseline
 
-# ❓ 10Q — Ten Probing Questions
+**EN.** Kalman's 1960 paper formulates linear filtering through state transitions and covariance evolution.[4] For a position sensor, prediction propagates the state and uncertainty; correction uses innovation weighted by $K$. With predicted variance $0.25\,\mathrm{m}^2$ and measurement variance $0.09\,\mathrm{m}^2$, the scalar gain is $0.7353$. This explicit calculation is valuable because every assumption can be inspected. Real robots may need nonlinear estimators and time synchronization. A low residual does not prove unbiased state estimation if the measurement model is wrong.
 
-> Ten deep questions with detailed answers (≥10 lines each).
+**中文。** Kalman 在 1960 年以狀態轉移和協方差演化表述線性濾波。[4] 對位置感測器而言，預測步驟傳遞狀態與不確定度，校正步驟再按 $K$ 加權創新量。若預測變異數是 $0.25\,\mathrm{m}^2$、量測變異數是 $0.09\,\mathrm{m}^2$，標量增益為 $0.7353$。每個假設都能檢查，這使它適合作為可稽核基線。真實機械人可能需要非線性估計器和時間同步。殘差小也不能證明估計無偏，因為量測模型可能錯誤。
 
----
+### DD-3. VLA action representations and physical control
 
-### Q1. Why does Brooks' subsumption architecture (1986) still influence modern robotics despite pre-dating deep learning?
+**EN.** RT-2 places action tokens in the same prediction stream as language tokens and combines robot demonstrations with web-scale vision-language data.[5] OpenVLA uses a 7B model trained on 970,000 robot demonstrations and studies fine-tuning across tasks.[6] Such results motivate generalist policies, but action representation is only one layer of the control stack. Token prediction does not specify a joint limit, collision response, or verified stopping distance. The physical controller must decode units, enforce limits, check freshness, and define a safe fallback.
 
-**Answer / 答案**:
-Brooks' insight — that *layered, parallel feedback loops* can produce robust behaviour without a central world model — prefigured modern hierarchical control. Subsumption decomposed control into *competence layers*: e.g., `avoid-contact` → `wander` → `explore`. Each layer ran concurrently, with higher layers *subsuming* (overriding) lower ones. Modern equivalents: (i) NVIDIA's Isaac stacked policies, (ii) Boston Dynamics' layered reflexes (balance over walking over mission), (iii) hierarchical RL (Sutton et al. 1999, Options framework). The reason subsumption survived is *engineering*: layered control is *fault-tolerant*. A Gary-like warehouse robot must keep its balance even when the VLM crashes — a layered safety controller is non-negotiable. Brooks' 1991 paper "Intelligence without representation" (Artificial Intelligence 47:139–159) remains one of the most cited AI papers of all time precisely because it identified a *structural* truth: intelligence is layered, not monolithic.
+**中文。** RT-2 把動作 token 與語言 token 放在同一預測序列，並結合機械人示範和大規模網頁視覺語言資料。[5] OpenVLA 使用 7B 模型，以 970,000 段機械人示範訓練，並研究跨任務微調。[6] 這些成果支持通用策略的研究方向，但動作表示只是控制堆疊的一層。Token 預測不會自動指定關節限位、碰撞反應或可驗證停止距離。物理控制器須解碼單位、執行限制、檢查命令時效並定義安全退化狀態。
 
----
+### DD-4. Reality gap and experiment design
 
-### Q2. What is the smallest Perception–Action loop a humanoid robot can physically achieve, and what limits it?
+**EN.** Tobin et al. randomized camera pose, lighting, textures, object arrangements, and image noise; they reported about 1.5 cm object-localization accuracy in their setup.[7] This is evidence for a specific transfer experiment, not a universal guarantee. A useful study separates visual domain shift from dynamics shift: first transfer perception with fixed motion, then transfer motion with calibrated perception. Record simulator parameters and real test conditions. Include a no-randomization baseline and report confidence intervals over repeated trials.
 
-**Answer / 答案**:
-The bottleneck is the *slowest* link in the chain: sensor latency → inference → actuator latency. For a Figure-02-style robot: camera ~30 ms + VLM inference ~100–500 ms (RT-2 55B on a GPU cluster) + actuator command ~10 ms + mechanical settling ~50–200 ms → end-to-end ~200–800 ms. For *reactive* layers (balance, collision avoidance), the loop must close in <10 ms (Pratt & Pratt 2002, *Capturability*). This is why *dual-system* architectures (e.g., Gemini Robotics 1.5, Figure GEN-1) separate slow "think" from fast "react". Human baselines: visual reaction time ~250 ms (Kandel 2013); vestibulo-ocular reflex ~7 ms. A humanoid robot is still slower than humans on slow tasks but faster on reflexive ones.
+**中文。** Tobin 等人隨機化相機姿態、光線、材質、物件排列和影像雜訊，並在其設定中報告約 1.5 cm 的物件定位準確度。[7] 這是特定轉移實驗的證據，不是普遍保證。有效研究應分開視覺域偏移與動態偏移：先固定動作測試感知轉移，再以校準感知測試動作轉移。記錄模擬參數和真實測試條件，加入不做隨機化的基線，並報告重複試驗的信賴區間。
 
----
+### DD-5. Safety filters and evidence boundaries
 
-### Q3. How does Moravec's paradox (1988) explain why warehouse robots work today but home robots don't?
+**EN.** Ames et al. survey control barrier functions as a way to encode safe sets and constrain control inputs.[8] For a distance-to-obstacle function $h(x)=d(x)-d_{min}$, the constraint attempts to keep $h\geq0$. The derivative condition is meaningful only with a model relating input to state change and with a feasible control at each step. Practical robot safety also needs mechanical stops, emergency-stop hardware, risk assessment, and operational procedures. A learned policy plus a barrier filter is not, by itself, a complete certification argument.
 
-**Answer / 答案**:
-Moravec (1988, *Mind Children*) observed that *easy-for-humans* skills (locomotion, manipulation) are *evolutionarily ancient* and computationally hard; *hard-for-humans* skills (chess, algebra) are evolutionarily recent and computationally easy. Warehouse robots succeed because the *world is structured* (boxes of known size, predictable lighting, fixed routes) — reducing the problem to a sub-space of human flexibility. Home robots fail because the world is *unstructured*: clutter, pets, children, ambiguous instructions. The MM-4 scaling equation $a_t = \arg\max P_\theta(a \mid I, \ell)$ requires *enormous* data to cover the home distribution. Warehouse ≈ 10⁵ distinct scenarios; home ≈ 10⁹. That's three orders of magnitude more — and until we have the data, the gap will persist.
+**中文。** Ames 等人整理控制障礙函數，說明如何表示安全集合並限制控制輸入。[8] 若定義與障礙物距離函數 $h(x)=d(x)-d_{min}$，限制目標是保持 $h\geq0$。導數條件只有在具備輸入與狀態變化模型、且每一步都有可行控制時才有意義。實際機械人安全亦需機械限位、急停硬件、風險評估和操作程序。學習策略加上障礙函數濾波器，本身並非完整認證論證。
 
----
+## 10SL — Ten self-learning solutions / 十個自學解答
 
-### Q4. Why is sim-to-real gap more pernicious for manipulation than for locomotion?
+Each Python block is executable with Python 3 and uses only the standard library. Run each block separately. 每段 Python 3 程式均可獨立執行，只使用標準函式庫。
 
-**Answer / 答案**:
-Locomotion is dominated by *contact dynamics* that scale reasonably: friction, damping, and inertia can be approximated by bulk parameters. Manipulation involves *non-rigid, multi-contact, small-area* physics: friction cones, deformable objects, mm-scale precision, unmodelled surface properties. The contact dynamics for a fingertip on a wet strawberry differs from a dry apple by 10× in friction coefficient (Tremblay et al. 2018). Simulators like MuJoCo (Todorov et al. 2012) or Isaac Sim (Makoviychuk et al. 2021) model rigid bodies well; deformable objects remain 10–100× off. Domain randomisation helps but transfers poorly for *new* object classes. Result: today's best grasping policies still degrade 20–40% from sim to real (James et al. 2017).
+### SL-1. Propagate a one-dimensional robot state
 
----
+For $x_{t+1}=0.9x_t+u_t$, $x_0=1$ and $u=-0.2$, calculate two steps. 第一步為 $0.7$，第二步為 $0.43$。
 
-### Q5. Is Figure AI's Gary a true embodied AI or a teleoperated puppet?
-
-**Answer / 答案**:
-Based on Figure AI's 2025 public demonstrations (livestream, tech briefs), Gary runs Helix (Figure's in-house VLA model) — a hierarchical "System 1 / System 2" architecture (Kahneman 2011, *Thinking, Fast and Slow*) where System 2 is a VLM reasoning at ~10 Hz and System 1 is a fast visuomotor policy at ~200 Hz. The claim is *autonomous* sorting for 8+ continuous hours. Counter-evidence: the demo environment was structured; failure-recovery policies were conservative; the full benchmark set isn't public. So: *structurally* it is true embodied AI (closed loop, no human in the loop during the demo), but *scientifically* the claim "general autonomy" requires replication on a wider distribution of warehouse scenarios and unseen objects. Critical reading: see Such et al. 2018 and the reproducibility checklist of Paine et al. 2024.
-
----
-
-### Q6. What would happen to Gary if the warehouse WiFi went down?
-
-**Answer / 答案**:
-This is a classic *operational resilience* question. VLA models like Helix or RT-2 can either run *onboard* (edge inference) or *offboard* (cloud). For safety-critical autonomy, edge inference is non-negotiable (Figure 02 ships with onboard GPUs). If we assume Gary's high-level VLM is offloaded, a WiFi outage would freeze reasoning. A *well-designed* robot would have: (i) cached last-known plan; (ii) reactive safety controller to *stop* on input freeze (using IMU + force sensors); (iii) graceful degradation to pre-scripted behaviours ("return to charger"). The absence of (iii) is a common failure mode in research demos. Reference: Amodei et al. 2016, "Concrete Problems in AI Safety" §4 (distributional shift).
-
----
-
-### Q7. How does embodiment shape the *ethics* of robot deployment?
-
-**Answer / 答案**:
-Embodiment creates physical world impact — a chat LLM can output harmful text, but a robot can *physically* harm a person. This elevates the Asimov-style "Three Laws" (Asimov 1950) from fiction to engineering necessity. Key modern frameworks: (i) Asilomar AI Principles (2017), (ii) IEEE Ethically Aligned Design (2019), (iii) EU AI Act (2024). Embodied AI in warehouses creates labour displacement (Arntz et al. 2016, *OECD*: 9% of jobs highly automatable). Gary's deployment is a *real-world* ethics case study: who is liable when Gary mis-sorts a fragile package? How is human supervision structured? The embodied turn forces ethics to leave the abstract and become *safety-engineering-concrete*.
-
----
-
-### Q8. Why do LLM-only "robot brains" still fail at dexterity despite 562B parameters (PaLM-E)?
-
-**Answer / 答案**:
-Two reasons. First, *data*: web-scale text + image data vastly outnumbers robot manipulation data (~10⁹ vs ~10⁵ hours publicly). Dexterity requires *visuotactile* data — touch is largely absent from pretraining. Second, *latency*: PaLM-E inference takes ~1–2 s, far too slow for reactive grasping. Modern resolution: smaller specialised policies (ACT, Zhao et al. 2023; diffusion-policy, Chi et al. 2023) that run at 10–100 Hz, with the LLM only for *high-level planning* at 0.5–2 Hz. This is the dual-system architecture again. The lesson: *parameter count alone does not solve the embodiment gap*; data modality and real-time control matter.
-
----
-
-### Q9. If you had $1M to build an embodied AI startup today, what would you bet on?
-
-**Answer / 答案**:
-Following Sutton's *Bitter Lesson* (2019) and recent VLA convergence: bet on **(a) cheap hardware + (b) lots of teleoperation data + (c) a small open-source VLA**. The landscape in 2025: OpenVLA (7.55B, MIT 2024), π₀ (Physical Intelligence 2024, ~3B params), and open datasets (Open X-Embodiment, Padalkar et al. 2023, 22 institutions, 60+ datasets). The *moat* is data + deployment, not the model. Key risks: (i) commoditisation of VLMs, (ii) safety/regulation, (iii) General-purpose humanoid platforms are still expensive. Counter-position: vertical-specific (warehouse, surgery, agriculture) where domain knowledge > general capability. Either way, *embodiment* is not optional.
-
----
-
-### Q10. Will embodied AI produce artificial general intelligence (AGI) faster than pure-LLM approaches?
-
-**Answer / 答案**:
-Two camps. Camp A (Sutton, OpenAI): scaling alone reaches AGI; embodiment is incidental. Camp B (Pfeifer, Bongard, Brooks-influenced): without embodied experience of causality, no AGI. Empirical 2025 evidence: LLMs (GPT-5, Gemini 2.5) display "understanding" without bodies; embodied systems (Figure 02, Tesla Optimus Gen 2) display *narrow but real* physical competence but no abstract reasoning. Most likely synthesis: **AGI requires both** — LLM-style symbol manipulation + embodied causal grounding. This is the "Neuro-Symbolic Embodied AI" thesis (Garcez & Lamb 2023). Timeline estimates range from 5 to 30 years — wide variance reflects genuine uncertainty. The 1σ disagreement is *huge*; this is healthy and signals an immature field.
-
----
-
-# 🔬 5DD — Five Deep Dives (中英對照 Bilingual)
-
-> Five deep-dive sections in bilingual (Chinese-English) format.
-
----
-
-## DD-1. From Brooks (1986) to Figure (2025): 40 Years of Embodied AI
-
-**EN**:
-The arc of embodied AI runs from Brooks' *Intelligence without representation* (AIJ 1991) to Figure 02's Helix VLA (2025). Brooks argued that *simple layered feedback loops* in the real world produce more robust intelligence than elaborate symbolic planners. Figure's Helix accepts Brooks' insight but *augments* it with a 50B+ VLM — the symbolic layer Brooks rejected. The lesson: Brooks was right that you don't need a world model for *every* behaviour, but wrong that you need *none* for any. The 2025 synthesis is *layered* — reactive subsystems (System 1, 10 ms) + symbolic reasoning (System 2, 1 s).
-
-**中**:
-由 Brooks 1986 嘅 *Intelligence without representation* 到 Figure 2025 嘅 Helix VLA，中間嘅 40 年經歷咗：
-1. **Symbolic AI (1980s)** — SHRDLU, SOAR, STRIPS planner (Fikes & Nilsson 1971)
-2. **Behaviour-based (1986–1995)** — Brooks subsumption, Braitenberg vehicles
-3. **Probabilistic robotics (2000s)** — Thrun, Burgard, Fox; Monte Carlo localisation
-4. **Deep learning for robotics (2012–2020)** — Levine et al. 2016 (guided policy search), Pinto & Gupta 2016
-5. **Foundation-model robotics (2022–)** — RT-2, PaLM-E, OpenVLA, Helix
-
-每一個階段都係對前一個階段嘅 *rebuttal* + *extension*。Figure 2025 唔係終點 — 佢係 yet another synthesis。
-
-**Key equation / 核心公式** (Brooks-style layered control):
-
-$$\text{output}_i = \begin{cases} \pi_i(s) & \text{if } \text{priority}_i > \text{priority}_{i-1} \\ \text{output}_{i-1} & \text{otherwise} \end{cases}$$
-
-**Citations**:
-- Brooks 1986 — MIT AI Memo 864 (*A Robust Layered Control System for a Mobile Robot*)
-- Brooks 1991 — "Intelligence without representation", *Artificial Intelligence* 47:139–159
-- Fikes & Nilsson 1971 — "STRIPS: A New Approach to the Application of Theorem Proving to Problem Solving"
-
----
-
-## DD-2. The Kalman Filter as Perception-Action Loop Backbone
-
-**EN**:
-The Kalman filter (Kalman 1960) is the *mathematical spine* of every classical robotic Perception-Action loop. It predicts the next state from a dynamics model, then corrects using a sensor measurement weighted by the inverse covariance. Modern variants — EKF, UKF, particle filter, Mamba-based state space models (Gu & Dao 2024) — extend to non-linear, high-dimensional settings. For Gary, the *base state estimator* likely combines: IMU (200 Hz) + joint encoders + cameras → pose, velocity, contact state. Higher-level VLM operates on the *output* of this estimator.
-
-**中**:
-Kalman filter 1960 嘅公式仍然係 robot state estimation 嘅 foundation：
-
-$$\hat{x}_{k|k} = \hat{x}_{k|k-1} + K_k (z_k - H \hat{x}_{k|k-1})$$
-$$K_k = P_{k|k-1} H^T (H P_{k|k-1} H^T + R)^{-1}$$
-
-**Prediction step**:
-$$\hat{x}_{k|k-1} = A \hat{x}_{k-1|k-1} + B u_{k-1}$$
-$$P_{k|k-1} = A P_{k-1|k-1} A^T + Q$$
-
-**Caveat / 注意**: Kalman filter 假設 linear Gaussian。Real robot dynamics 係 non-linear，所以 modern systems 用 EKF (Extended Kalman Filter, Schmidt 1970) 或 UKF (Julier & Uhlmann 1997)。Particle filter (Doucet et al. 2000) 處理 non-Gaussian case。
-
-**Concrete example / 具體例子**: Figure 02 嘅 IMU + camera fusion。Camera 提供 absolute position (slow, drift-free)，IMU 提供 high-rate relative motion (fast, drift)。Kalman filter 將兩者 best-estimate:
-
-$$x_{pose} = [\text{position}, \text{velocity}, \text{orientation}, \text{bias}] \in \mathbb{R}^{13}$$
-
-**Citations**:
-- Kalman 1960 — "A New Approach to Linear Filtering and Prediction Problems", *Journal of Basic Engineering*
-- Thrun, Burgard, Fox 2005 — *Probabilistic Robotics* (MIT Press)
-- Julier & Uhlmann 1997 — "A New Extension of the Kalman Filter to Nonlinear Systems"
-
----
-
-## DD-3. VLA Architecture: Tokens, Heads, and the Bitter Lesson
-
-**EN**:
-A VLA model is *fundamentally* a token-prediction machine. The image is split into patches (e.g., 14×14 for SigLIP), each becomes a token; language is tokenised by a SentencePiece; action outputs are *also* tokenised — discretising continuous DoF values into 256 bins per DoF. The transformer (Vaswani et al. 2017) does the rest. RT-2 (Brohan et al. 2023) showed that *scaling web-scale VLMs to robotics* yields emergent generalisation (semantic understanding transfers). The bitter lesson (Sutton 2019): the *method* that scales with compute wins. VLA is the embodied bitter lesson.
-
-**中**:
-VLA 嘅數學本質：
-
-**Image tokenisation / 圖像 tokenisation**:
-$$\text{Patch}(I) \to \mathbb{R}^{P^2 \cdot C} \to \mathbb{R}^D \quad \text{via linear projection}$$
-
-**Action tokenisation / 動作 tokenisation** (RT-2):
-$$a \in \mathbb{R}^{7} \to \text{quantise to 256 bins/DoF} \to \text{token IDs}$$
-
-**Training objective / 訓練目標**:
-$$\mathcal{L}_{CE} = -\sum_t \log P_\theta(a_t \mid I_t, \ell_t)$$
-
-**Inference / 推理**:
-$$a_t = \arg\max_a P_\theta(a \mid I_t, \ell_t) \to \text{dequantise} \to \text{send to controller}$$
-
-**Critical caveat / 關鍵注意**: discrete action tokenisation has *quantisation noise*. OpenVLA (Kim et al. 2024) uses 256 bins, giving ~0.4% resolution per DoF — fine for 7-DoF arms, problematic for high-precision tasks. Continuous diffusion policies (Chi et al. 2023) avoid this.
-
-**Citations**:
-- Vaswani et al. 2017 — "Attention Is All You Need"
-- Brohan et al. 2023 — "RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control"
-- Kim et al. 2024 — "OpenVLA: An Open-Source Vision-Language-Action Model"
-- Chi et al. 2023 — "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion"
-
----
-
-## DD-4. Sim-to-Real: Why Isaac Sim and MuJoCo Still Aren't Enough
-
-**EN**:
-Even with $10⁴ GPUs running in parallel (Isaac Lab, Makoviychuk et al. 2021), sim-to-real remains unsolved. Three structural reasons:
-
-1. **Unmodelled physics**: friction hysteresis, surface compliance, lubricant dynamics, hysteresis in motors.
-2. **Sensor noise not in simulator**: rolling-shutter artifacts, motion blur, lens flare, dust.
-3. **Distribution shift**: sim training never matches the *exact* real-world texture, lighting, mass distribution.
-
-**Mitigation menu / 緩解清單**:
-- Domain randomisation (Tobin et al. 2017): randomise physics parameters
-- Domain adaptation (Bousmalis et al. 2018): GAN-based sim→real
-- Real-world fine-tuning (Brohan et al. 2023): combine sim + real data
-- System identification (Kumar et al. 2021): Bayesian optimisation over physics params
-
-**中**:
-Sim-to-real gap 嘅 quantitative measure (Zhao et al. 2020)：
-
-$$\Delta_{gap} = \mathbb{E}_{s \sim \mu_{real}} \left[ \| \pi_{sim}(s) - \pi_{real}(s) \| \right]$$
-
-實務上，一個 warehouse pick-and-place policy 喺 sim 達到 95% success rate，real-world 通常跌到 60–80%。Figure 02 嘅解決方案：*用大量 real-world teleoperation data* (Helix 訓練 set 包含 1000+ hours) 同 sim pretraining 結合。
-
-**Equation — domain randomisation loss / 域隨機化損失**:
-$$\mathcal{L}_{DR} = \mathbb{E}_{\rho \sim \mathcal{U}} \left[ \mathcal{L}_{task}(\pi_\theta, \rho) \right]$$
-
-where $\rho$ = randomised physics params (mass, friction, lighting, etc.).
-
-**Citations**:
-- Tobin et al. 2017 — "Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World"
-- Bousmalis et al. 2018 — "Using Simulation and Domain Adaptation to Improve Efficiency of Deep Robotic Grasping"
-- Makoviychuk et al. 2021 — "Isaac Gym"
-- Zhao et al. 2020 — "A Survey on Sim2Real Transfer for Robotic Manipulation"
-
----
-
-## DD-5. Safety, Liability, and the Embodied Turn in AI Ethics
-
-**EN**:
-Embodied AI forces ethics to leave philosophy and become *engineering*. A misclassification in a chatbot causes embarrassment; a misclassification in Gary causes a dropped package or a collision. Modern safety frameworks:
-
-- **Reactive shielding** (e.g., Control Barrier Functions, Ames et al. 2017): guarantee $\dot{h} \geq -\alpha h$ for safe-set function $h(x)$.
-- **Verification** (e.g., neural net verification, Katz et al. 2017): formally prove bounds on policy behaviour.
-- **Redundancy**: dual processors, mechanical stops, watch-dog timers.
-
-**中**:
-$$h(x) \geq 0 \iff x \in \text{safe set}$$
-$$\dot{h}(x) + \alpha h(x) \geq 0 \iff \text{forward-invariant safety}$$
-
-呢個 Control Barrier Function (Ames et al. 2017) 喺每一個 control cycle 強制執行 safety constraint — 即使 high-level VLM fail，safety layer 仍然保證 physical safety。
-
-**Liability questions / 法律責任問題** (EU AI Act 2024):
-- Gary 屬於 *high-risk AI system* (Annex III)
-- 需要 conformity assessment, post-market monitoring, human oversight
-- 製造商承擔 product liability (Product Liability Directive 2024)
-
-**Ethical frameworks / 倫理框架**:
-- Asimov 1942 — Three Laws of Robotics (fictional)
-- Asilomar 2017 — 23 AI Principles
-- IEEE 2019 — Ethically Aligned Design, 1st ed.
-- Floridi et al. 2018 — "AI4People — An Ethical Framework for a Good AI Society"
-
-**Citations**:
-- Ames et al. 2017 — "Control Barrier Functions: Theory and Applications"
-- Katz et al. 2017 — "Reluplex: An Efficient SMT Solver for Verifying Deep Neural Networks"
-- EU AI Act 2024 — Regulation (EU) 2024/1689
-- Floridi et al. 2018 — "AI4People — An Ethical Framework for a Good AI Society"
-
----
-
-# ✅ 10SL — Ten Self-Test Solutions
-
-> Ten self-test Q&A with full derivations.
-
----
-
-### SL-1. Derive the period of a simple pendulum from first principles.
-
-**Setup**: For small angle $\theta$, torque $\tau = -mgL\sin\theta \approx -mgL\theta$, moment of inertia $I = mL^2$.
-
-**Step 1**: Newton's rotational second law:
-$$I \ddot{\theta} = \tau \implies mL^2 \ddot{\theta} = -mgL\theta$$
-
-**Step 2**: Simplify:
-$$\ddot{\theta} = -\frac{g}{L}\theta$$
-
-**Step 3**: This is SHM with $\omega^2 = g/L$:
-$$\omega = \sqrt{\frac{g}{L}}$$
-
-**Step 4**: Period:
-$$\boxed{T = 2\pi\sqrt{\frac{L}{g}}}$$
-
-**Numerical check**: $L = 1$ m, $g = 9.81$ m/s² → $T = 2.006$ s. (Verified in Galileo 1602, Huygens 1656.)
-
-**Citation**: Huygens 1656 — *Horologium Oscillatorium*.
-
----
-
-### SL-2. Calculate the kinetic energy and momentum of a 2 kg object at 5 m/s.
-
-**KE**:
-$$KE = \frac{1}{2}mv^2 = \frac{1}{2}(2)(5)^2 = 25\,\text{J}$$
-
-**Momentum**:
-$$p = mv = (2)(5) = 10\,\text{kg·m/s}$$
-
-**Verification via work-energy**:
-$$W = \Delta KE = Fd = ma \cdot d \implies d = \frac{25}{2 \cdot a}$$
-
-Citation: Newton 1687, *Principia*.
-
----
-
-### SL-3. Find the period of a 0.5 m pendulum.
-
-$$T = 2\pi\sqrt{\frac{L}{g}} = 2\pi\sqrt{\frac{0.5}{9.81}}$$
-$$T = 2\pi \times 0.2258 = 1.419\,\text{s}$$
-
----
-
-### SL-4. A spring (k = 200 N/m) is compressed 0.1 m. Find stored energy.
-
-$$U = \frac{1}{2}kx^2 = \frac{1}{2}(200)(0.1)^2 = 1.0\,\text{J}$$
-
-This equals the work done to compress:
-$$W = \int_0^{0.1} kx\, dx = \frac{1}{2}k(0.1)^2 = 1.0\,\text{J}\checkmark$$
-
-Citation: Hooke 1678.
-
----
-
-### SL-5. A 1000 kg car braking from 20 m/s to 0 in 5 s — find braking force.
-
-**Acceleration**:
-$$a = \frac{\Delta v}{\Delta t} = \frac{-20}{5} = -4\,\text{m/s}^2$$
-
-**Force**:
-$$F = ma = (1000)(-4) = -4000\,\text{N}$$
-
-The negative sign indicates deceleration. Magnitude 4000 N = ~400 kg weight equivalent.
-
----
-
-### SL-6. Find de Broglie wavelength of an electron at 100 eV.
-
-**Step 1 — kinetic energy in joules**:
-$$KE = 100 \cdot 1.6 \times 10^{-19} = 1.6 \times 10^{-17}\,\text{J}$$
-
-**Step 2 — momentum** (non-relativistic, $KE \ll m_e c^2 \approx 511$ keV):
-$$p = \sqrt{2m_e KE} = \sqrt{2(9.11\times10^{-31})(1.6\times10^{-17})}$$
-$$p = \sqrt{2.92\times10^{-47}} = 5.40\times10^{-24}\,\text{kg·m/s}$$
-
-**Step 3 — de Broglie wavelength**:
-$$\lambda = \frac{h}{p} = \frac{6.626\times10^{-34}}{5.40\times10^{-24}} = 1.23\times10^{-10}\,\text{m} = 0.123\,\text{nm}$$
-
-This is the *X-ray regime* — why electron microscopes work.
-
-Citation: de Broglie 1924, *Recherches sur la théorie des quanta*.
-
----
-
-### SL-7. Photon energy of 500 nm green light.
-
-$$E = \frac{hc}{\lambda} = \frac{(6.626\times10^{-34})(2.998\times10^{8})}{500\times10^{-9}}$$
-$$E = 3.97\times10^{-19}\,\text{J} \approx 2.48\,\text{eV}$$
-
-Citation: Planck 1901.
-
----
-
-### SL-8. Compute time dilation for a spacecraft at $v = 0.5c$.
-
-**Lorentz factor**:
-$$\gamma = \frac{1}{\sqrt{1 - v^2/c^2}} = \frac{1}{\sqrt{1 - 0.25}} = \frac{1}{\sqrt{0.75}}$$
-$$\gamma = 1.1547$$
-
-**Time dilation**:
-$$t_{Earth} = \gamma \cdot t_{ship} = 1.1547 \cdot t_{ship}$$
-
-If 1 year passes on the ship, 1.1547 years pass on Earth.
-
-Citation: Einstein 1905, *Zur Elektrodynamik bewegter Körper*.
-
----
-
-### SL-9. Find the Schwarzschild radius of the Sun ($M = 2 \times 10^{30}$ kg).
-
-**Formula** (Einstein 1915, Schwarzschild 1916):
-$$r_s = \frac{2GM}{c^2}$$
-
-**Calculation**:
-$$r_s = \frac{2(6.674\times10^{-11})(2\times10^{30})}{(2.998\times10^8)^2}$$
-$$r_s = \frac{2.67\times10^{20}}{8.99\times10^{16}} = 2.97 \times 10^{3}\,\text{m} \approx 3\,\text{km}$$
-
-For comparison, the Sun's actual radius is $6.96\times10^{8}$ m — so the Sun is far from being a black hole.
-
----
-
-### SL-10. Ground-state energy of hydrogen atom (Bohr model).
-
-**Setup**: Bohr 1913 derived from force balance:
-$$\frac{m_e v^2}{r} = \frac{ke^2}{r^2} \implies v^2 = \frac{ke^2}{m_e r}$$
-
-**Quantised angular momentum**:
-$$m_e v r = n\hbar \implies r_n = \frac{n^2 \hbar^2}{m_e k e^2}$$
-
-**Substitute**:
-$$E_n = -\frac{ke^2}{2r_n} = -\frac{m_e k^2 e^4}{2\hbar^2 n^2}$$
-
-For $n=1$:
-$$E_1 = -\frac{m_e k^2 e^4}{2\hbar^2} = -13.6\,\text{eV}$$
-
-**Numerical verification**:
-$$m_e = 9.11\times10^{-31}\,\text{kg},\, k = 8.99\times10^9,\, e = 1.6\times10^{-19}\,\text{C},\, \hbar = 1.055\times10^{-34}$$
-$$E_1 = -\frac{(9.11\times10^{-31})(8.99\times10^9)^2(1.6\times10^{-19})^4}{2(1.055\times10^{-34})^2}$$
-$$E_1 = -2.18\times10^{-18}\,\text{J} = -13.6\,\text{eV}\checkmark$$
-
-Citation: Bohr 1913, *Philosophical Magazine* 26:1–25.
-
----
-
-# 📊 5MR — Five Mermaid Diagrams (5 Distinct Types)
-
-> Five distinct Mermaid diagram types: flowchart, state, class, ER, sequence.
-
----
-
-## MR-1. FLOWCHART — Perception-Action Loop Control Flow
-
-```mermaid
-flowchart TD
-    A[Sensor Input<br/>Camera, IMU, Tactile] --> B{Perception<br/>Layer}
-    B -->|Pixels| C[CNN / ViT]
-    B -->|IMU| D[Kalman Filter]
-    B -->|Tactile| E[Tactile Encoder]
-    C --> F[Multi-Modal Fusion<br/>Cross-Attention]
-    D --> F
-    E --> F
-    F --> G{Decision Layer<br/>VLM Reasoning}
-    G -->|High-level| H[Plan: 'pick up red box']
-    G -->|Reactive| I[System 1 Reflex<br/>~10 ms]
-    H --> J[Action Tokeniser<br/>256 bins × 7 DoF]
-    I --> J
-    J --> K{Action Safety<br/>Shield}
-    K -->|Safe| L[Low-Level Controller<br/>PID / MPC]
-    K -->|Unsafe| M[Stop / Safe State]
-    L --> N[Actuator Commands]
-    N --> O[Robot Body]
-    O -->|World changes| A
-    M -.->|Manual recovery| A
-    style A fill:#e1f5ff
-    style F fill:#fff4e1
-    style G fill:#ffe1e1
-    style K fill:#e1ffe1
-    style O fill:#f0e1ff
+```python
+x, u = 1.0, -0.2
+states = []
+for _ in range(2):
+    x = 0.9 * x + u
+    states.append(x)
+assert abs(states[0] - 0.7) < 1e-12
+assert abs(states[1] - 0.43) < 1e-12
+print(states)
 ```
 
-**Caption / 圖說**: Modern robot control hierarchy, after Brooks 1986 (subsumption) extended with VLM reasoning (Brohan et al. 2023). The reactive reflex path (yellow → red) closes in <50 ms; the semantic path (yellow → red → green) closes in ~1 s.
+### SL-2. Compute a planar two-link arm position
 
----
+Let $l_1=l_2=0.30\,\mathrm m$, $q_1=0$, $q_2=\pi/2$. The hand is at $(0.30,0.30)\,\mathrm m$.
 
-## MR-2. STATE DIAGRAM — Robot Operational States
+```python
+import math
+l1 = l2 = 0.30
+q1, q2 = 0.0, math.pi / 2
+x = l1 * math.cos(q1) + l2 * math.cos(q1 + q2)
+y = l1 * math.sin(q1) + l2 * math.sin(q1 + q2)
+assert abs(x - 0.30) < 1e-12
+assert abs(y - 0.30) < 1e-12
+print(x, y, "m")
+```
+
+### SL-3. Apply a scalar Kalman correction
+
+Use $\hat{x}^-=2.0$, $P^-=0.25$, $z=2.4$, and $R=0.09$. Gain is $0.735294...$ and estimate is $2.294117...$ m.
+
+```python
+x_pred, p_pred, z, r = 2.0, 0.25, 2.4, 0.09
+k = p_pred / (p_pred + r)
+x_post = x_pred + k * (z - x_pred)
+assert abs(k - 0.7352941176470589) < 1e-12
+assert abs(x_post - 2.2941176470588234) < 1e-12
+print(k, x_post, "m")
+```
+
+### SL-4. Quantize a joint command
+
+Quantize $0.37$ rad in $[-1,1]$ rad to 256 uniformly spaced bins. With bin-centre reconstruction, the resolution is $2/256$ rad. 將 $0.37$ rad 量化到 256 個區間。
+
+```python
+low, high, bins, value = -1.0, 1.0, 256, 0.37
+width = (high - low) / bins
+index = min(bins - 1, max(0, int((value - low) / width)))
+reconstructed = low + (index + 0.5) * width
+assert 0 <= index < bins
+assert abs(reconstructed - value) <= width / 2
+print(index, reconstructed, "rad; width", width)
+```
+
+### SL-5. Calculate empirical task success and uncertainty
+
+In 80 trials, 68 succeed. Estimate is $68/80=0.85$. A Wilson interval is more informative than presenting the point estimate alone.
+
+```python
+import math
+n, successes, z = 80, 68, 1.96
+p = successes / n
+den = 1 + z*z/n
+center = (p + z*z/(2*n)) / den
+half = z * math.sqrt(p*(1-p)/n + z*z/(4*n*n)) / den
+lo, hi = center-half, center+half
+assert abs(p - 0.85) < 1e-12
+assert 0 < lo < p < hi < 1
+print(f"success={p:.3f}; Wilson 95% interval=({lo:.3f}, {hi:.3f})")
+```
+
+### SL-6. Calculate end-effector speed from a Jacobian
+
+For planar two-link arm, $\dot p=J(q)\dot q$. At $q=(0,\pi/2)$, equal links $0.3$ m and $\dot q=(1,0)$ rad/s, $J=[[-0.3,-0.3],[0.3,0]]$, so velocity is $(-0.3,0.3)$ m/s.
+
+```python
+q1, q2, l1, l2 = 0.0, 1.5707963267948966, 0.3, 0.3
+qd1, qd2 = 1.0, 0.0
+j11 = -l1*__import__("math").sin(q1) - l2*__import__("math").sin(q1+q2)
+j12 = -l2*__import__("math").sin(q1+q2)
+j21 = l1*__import__("math").cos(q1) + l2*__import__("math").cos(q1+q2)
+j22 = l2*__import__("math").cos(q1+q2)
+xd, yd = j11*qd1+j12*qd2, j21*qd1+j22*qd2
+assert abs(xd + 0.3) < 1e-12 and abs(yd - 0.3) < 1e-12
+print(xd, yd, "m/s")
+```
+
+### SL-7. Check a first-order barrier constraint
+
+For $h=d-d_{min}$, $\dot h=v_{rel}$. At $h=0.20$ m, $\alpha=2\,s^{-1}$, the condition is $v_{rel}+0.4\geq0$ m/s. A relative closing speed of $-0.3$ satisfies it.
+
+```python
+h, alpha, hdot = 0.20, 2.0, -0.30
+margin = hdot + alpha*h
+assert abs(margin - 0.10) < 1e-12
+assert margin >= 0
+print("constraint margin:", margin, "m/s")
+```
+
+### SL-8. Compare simulation and real success rates
+
+Simulation: 95/100; real: 76/100. The gap in success rate, real minus simulation, is $-0.19$ or $-19$ percentage points.
+
+```python
+sim_rate = 95 / 100
+real_rate = 76 / 100
+gap = real_rate - sim_rate
+assert abs(gap + 0.19) < 1e-12
+print(f"sim={sim_rate:.2%}, real={real_rate:.2%}, gap={gap:.1%}")
+```
+
+### SL-9. Compute a sensor fusion time budget
+
+A 30 Hz camera has a nominal frame interval of $1/30=33.33$ ms. If inference takes 40 ms and command transmission 5 ms, their sum already exceeds one frame interval: 45 ms, before actuation or settling.
+
+```python
+camera_hz = 30.0
+inference_ms, transport_ms = 40.0, 5.0
+frame_ms = 1000 / camera_hz
+total_ms = inference_ms + transport_ms
+assert abs(frame_ms - 33.3333333333) < 1e-8
+assert total_ms > frame_ms
+print(f"frame={frame_ms:.2f} ms; measured stages={total_ms:.1f} ms")
+```
+
+### SL-10. Estimate a two-sample mean and variance
+
+Position errors are $[0.02,-0.04,0.01]$ m. Their mean is $-0.00333$ m and sample standard deviation is approximately $0.03215$ m. This small sample illustrates the calculation, not a reliable performance estimate.
+
+```python
+import statistics
+errors = [0.02, -0.04, 0.01]
+mean = statistics.mean(errors)
+sample_sd = statistics.stdev(errors)
+assert abs(mean - (-0.0033333333333333335)) < 1e-12
+assert abs(sample_sd - 0.032145503) < 1e-8
+print(f"mean={mean:.5f} m; sample_sd={sample_sd:.5f} m")
+```
+
+## 5MR — Five course-specific Mermaid diagrams / 五張本課專屬圖
+
+### MR-1. Closed-loop VLA robot flow / VLA 機械人閉環流程
+
+```mermaid
+flowchart LR
+    W[World and objects] --> S[Camera and proprioception]
+    S --> E[State estimation]
+    E --> V[VLA task policy]
+    V --> G[Action decoder and limits]
+    G --> C[Feedback controller]
+    C --> A[Actuators and body]
+    A --> W
+    G -->|invalid command| H[Safe stop]
+    H --> C
+```
+
+### MR-2. Robot operating states / 機械人操作狀態
 
 ```mermaid
 stateDiagram-v2
     [*] --> Boot
-    Boot --> SelfCheck: Power On
-    SelfCheck --> Idle: All Sensors OK
-    SelfCheck --> Error: Sensor Fault
-    Error --> SelfCheck: Manual Reset
-    Idle --> TaskPlanning: Receive Command
-    TaskPlanning --> Executing: Plan Validated
-    TaskPlanning --> Idle: Plan Failed
-    Executing --> ObjectDetected: VLM Confirmation
-    Executing --> ReactiveStop: Collision / IMU Trigger
-    ObjectDetected --> Manipulating: Grasp Plan Ready
-    Manipulating --> Executing: Sub-task Done
-    Manipulating --> Failed: Slip / Drop
-    ReactiveStop --> SafeHold: Contact Released
-    SafeHold --> Executing: Resume
-    Failed --> Recovery: Try Alternate Grasp
-    Recovery --> Executing: Success
-    Recovery --> ManualHandoff: 3 Failures
-    ManualHandoff --> Executing: Human Confirms
-    Executing --> Idle: Task Complete
-    state ReactiveStop {
-        [*] --> Brake
-        Brake --> StableHold
-    }
+    Boot --> SelfTest
+    SelfTest --> Ready: sensors and stop circuit pass
+    SelfTest --> Fault: failed check
+    Ready --> Planning: task accepted
+    Planning --> Executing: plan within limits
+    Planning --> Ready: rejected
+    Executing --> Paused: stale command or operator pause
+    Executing --> SafeStop: safety limit reached
+    Paused --> Executing: validated resume
+    SafeStop --> Fault: latched stop
+    Fault --> SelfTest: inspected and reset
 ```
 
-**Caption / 圖說**: State transitions for a warehouse pick-and-place robot (e.g., Figure 02). Note the *reactive stop* substate — a Brooks-style safety reflex that supersedes normal execution.
-
----
-
-## MR-3. CLASS DIAGRAM — VLA Software Architecture
+### MR-3. Control stack components / 控制堆疊類別
 
 ```mermaid
 classDiagram
-    class Robot {
-        +int id
-        +string model
-        +Body body
-        +VLA brain
-        +Logger logger
-        +step(I, ell) Action
-        +emergency_stop() void
-    }
-    class Body {
-        +int n_dof
-        +float[] joint_pos
-        +float[] joint_vel
-        +Actuator[] actuators
-        +Sensor[] sensors
-        +forward_kinematics() Pose
-    }
-    class VLA {
-        -VisionEncoder vision
-        -LanguageEncoder language
-        -FusionModule fusion
-        -ActionHead head
-        +predict(I, ell) Action
-        +train(dataset) void
-    }
-    class VisionEncoder {
-        +string backbone
-        +int img_size
-        +forward(I) Tokens
-    }
-    class LanguageEncoder {
-        +string tokenizer
-        +int vocab_size
-        +forward(text) Tokens
-    }
-    class FusionModule {
-        +int n_layers
-        +int d_model
-        +forward(V_tokens, L_tokens) z
-    }
-    class ActionHead {
-        +int action_dim
-        +bool discrete
-        +int n_bins
-        +forward(z) Action
-    }
     class Sensor {
-        <<interface>>
-        +read() Tensor
-        +latency_ms float
+      +timestamp
+      +measurement
+      +calibration()
     }
-    class Camera {
-        +int width
-        +int height
-        +read() Image
+    class StateEstimator {
+      +state_estimate
+      +covariance
+      +update(sensor_data)
     }
-    class IMU {
-        +int accel_range
-        +read() Vec6
+    class TaskPolicy {
+      +instruction
+      +propose_action(state)
     }
-    class Tactile {
-        +int n_taxels
-        +read() Tensor
+    class SafetyFilter {
+      +limits
+      +check(action, state)
     }
-    Robot "1" --> "1" Body : has
-    Robot "1" --> "1" VLA : has
-    VLA "1" --> "1" VisionEncoder
-    VLA "1" --> "1" LanguageEncoder
-    VLA "1" --> "1" FusionModule
-    VLA "1" --> "1" ActionHead
-    Body "1" --> "*" Sensor : owns
-    Sensor <|.. Camera
-    Sensor <|.. IMU
-    Sensor <|.. Tactile
+    class LowLevelController {
+      +track(setpoint)
+      +stop()
+    }
+    Sensor --> StateEstimator : measurements
+    StateEstimator --> TaskPolicy : estimated state
+    TaskPolicy --> SafetyFilter : proposed action
+    SafetyFilter --> LowLevelController : approved setpoint
 ```
 
-**Caption / 圖說**: Object-oriented view of a VLA-equipped robot (e.g., Figure 02 Helix architecture). Encapsulates the four key sub-modules of a VLA — vision, language, fusion, action head.
-
----
-
-## MR-4. ER DIAGRAM — Embodied AI Training Data Schema
+### MR-4. Robot experiment data entities / 機械人實驗資料關係
 
 ```mermaid
 erDiagram
-    EPISODE ||--o{ TRANSITION : contains
-    EPISODE {
-        string episode_id PK
-        string robot_model FK
-        string environment FK
-        datetime start_time
-        datetime end_time
-        bool success
-    }
-    TRANSITION {
-        string transition_id PK
-        string episode_id FK
-        int timestep
-        tensor observation
-        tensor action
-        tensor next_observation
-        float reward
-    }
-    ROBOT ||--o{ EPISODE : executes
+    ROBOT ||--o{ TRIAL : executes
+    TASK ||--o{ TRIAL : defines
+    TRIAL ||--|{ TIMESTAMPED_SAMPLE : records
+    TRIAL ||--o{ FAILURE_EVENT : may_have
     ROBOT {
-        string robot_model PK
-        int n_dof
-        string manufacturer
-        string[] sensor_modalities
+        string robot_id
+        string embodiment
+        string sensor_config
     }
-    ENVIRONMENT ||--o{ EPISODE : contains
-    ENVIRONMENT {
-        string env_id PK
-        string scene_type
-        string lighting
-        string[] objects
-        float friction_coeff
-    }
-    TASK ||--o{ EPISODE : "instructs"
     TASK {
-        string task_id PK
-        string language_instruction
-        string[] sub_goals
+        string task_id
         string success_criterion
     }
-    CHECKPOINT ||--o{ MODEL : produces
-    MODEL {
-        string model_id PK
-        string vla_type
-        int n_params
-        tensor weights
-        datetime trained_at
+    TRIAL {
+        string trial_id
+        string condition
+        boolean success
     }
-    CHECKPOINT {
-        string checkpoint_id PK
-        string model_id FK
-        int epoch
-        float loss
-        float success_rate
+    TIMESTAMPED_SAMPLE {
+        float time_s
+        string modality
+        string value
     }
-    DATASET ||--o{ EPISODE : "aggregates"
-    DATASET {
-        string dataset_id PK
-        string name
-        int n_episodes
-        string license
-    }
-    EPISODE }o--|| TASK : "executes"
-    DATASET ||--o{ MODEL : "trains"
-    DATASET ||--|| LICENSE : "uses"
-    LICENSE {
-        string license_id PK
-        string type
-        bool commercial_use
-        string attribution
+    FAILURE_EVENT {
+        string category
+        float time_s
+        string recovery
     }
 ```
 
-**Caption / 圖說**: Schema for a robotics dataset in the style of Open X-Embodiment (Padalkar et al. 2023). Episodes are atomic units linking robot, environment, task, and transition tuples.
-
----
-
-## MR-5. SEQUENCE DIAGRAM — Pick-and-Place Task Execution
+### MR-5. Command-to-actuation sequence / 命令至致動時序
 
 ```mermaid
 sequenceDiagram
-    participant Op as Operator
-    participant HMI as Robot HMI
-    participant VLM as VLA Brain<br/>(System 2)
-    participant RTC as Reactive<br/>Controller<br/>(System 1)
-    participant Arm as Robotic Arm
-    participant Cam as Camera
-    participant IMU as IMU
-    participant Safety as Safety Shield
-    
-    Op->>HMI: "Pick up red box"
-    activate HMI
-    HMI->>VLM: text: 'Pick up red box'
-    activate VLM
-    VLM->>VLM: Plan decomposition<br/>(~500 ms)
-    VLM->>HMI: plan: [reach, grasp, lift, place, release]
-    deactivate VLM
-    
-    HMI->>RTC: execute step 1: reach
-    activate RTC
-    RTC->>Cam: capture()
-    Cam-->>RTC: image
-    RTC->>IMU: read()
-    IMU-->>RTC: pose update
-    RTC->>Safety: action proposal
-    Safety-->>RTC: SAFE ✓
-    RTC->>Arm: joint commands
-    Arm-->>RTC: encoder feedback
-    deactivate RTC
-    
-    loop Each sub-step
-        RTC->>Cam: capture()
-        Cam-->>RTC: image
-        RTC->>RTC: servo @ 200 Hz
-        RTC->>Arm: refined command
+    actor Operator
+    participant Policy as VLA policy
+    participant Filter as Safety filter
+    participant Controller
+    participant Robot
+    Operator->>Policy: instruction and scene
+    Robot->>Policy: timestamped observation
+    Policy->>Filter: proposed action with units
+    Filter->>Filter: check limits and freshness
+    alt action valid
+        Filter->>Controller: approved setpoint
+        Controller->>Robot: bounded motor command
+        Robot-->>Policy: updated observation
+    else invalid or stale
+        Filter->>Controller: stop request
+        Controller->>Robot: safe-stop command
     end
-    
-    RTC->>VLM: sub-step done
-    activate VLM
-    VLM->>Cam: verify('is box grasped?')
-    Cam-->>VLM: image
-    VLM-->>HMI: confirm or replan
-    deactivate VLM
-    
-    HMI->>Op: task status update
-    
-    Note over Arm,Safety: If collision detected,<br/>Safety interrupts within 10 ms
 ```
 
-**Caption / 圖說**: Temporal sequence for a single pick-and-place sub-task. Dual-system timing: VLM (System 2) operates at ~2 Hz, reactive controller (System 1) at ~200 Hz. Safety shield monitors every action proposal.
+## References
 
----
-
-# 📚 References (完整引用清單)
-
-| Citation | Year | Contribution |
-|---|---|---|
-| Newton | 1687 | *Principia Mathematica* — classical mechanics foundation |
-| Hooke | 1678 | Spring law (Ut tensio, sic vis) |
-| Huygens | 1656 | Pendulum clock, *Horologium Oscillatorium* |
-| Maxwell | 1865 | *A Dynamical Theory of the Electromagnetic Field* |
-| Einstein | 1905 | Special relativity, photoelectric effect |
-| Bohr | 1913 | Hydrogen atom model |
-| Schrödinger | 1926 | Wave equation |
-| Heisenberg | 1927 | Uncertainty principle |
-| Kalman | 1960 | Kalman filter |
-| Brooks | 1986 | Subsumption architecture (MIT AI Memo 864) |
-| Brooks | 1991 | "Intelligence without representation", AIJ 47:139–159 |
-| Varela, Thompson, Rosch | 1991 | *The Embodied Mind* |
-| Moravec | 1988 | *Mind Children* — Moravec's paradox |
-| Clark | 1997 | *Being There* — embodied cognition |
-| Thrun, Burgard, Fox | 2005 | *Probabilistic Robotics* (MIT Press) |
-| Kandel | 2013 | *Principles of Neural Science*, 5th ed. |
-| Fuster | 2001 | Prefrontal cortex, perception-action cycle |
-| Kahneman | 2011 | *Thinking, Fast and Slow* — System 1 / System 2 |
-| Levine et al. | 2016 | "End-to-End Training of Deep Visuomotor Policies" |
-| Tobin et al. | 2017 | Domain randomisation |
-| Bousmalis et al. | 2018 | "Using Simulation and Domain Adaptation" |
-| Vaswani et al. | 2017 | "Attention Is All You Need" |
-| Ames et al. | 2017 | Control barrier functions |
-| Floridi et al. | 2018 | "AI4People" ethical framework |
-| Pfeifer & Bongard | 2006 | *How the Body Shapes the Way We Think* |
-| Sutton | 2019 | "The Bitter Lesson" |
-| Makoviychuk et al. | 2021 | Isaac Gym / Isaac Lab |
-| Brohan et al. | 2022 | "RT-1" |
-| Brohan et al. | 2023 | "RT-2: Vision-Language-Action Models" |
-| Driess et al. | 2023 | "PaLM-E" |
-| Chi et al. | 2023 | "Diffusion Policy" |
-| Zhao et al. | 2023 | "Action Chunking Transformers (ACT)" |
-| Padalkar et al. | 2023 | Open X-Embodiment dataset |
-| Kim et al. | 2024 | "OpenVLA" |
-| EU AI Act | 2024 | Regulation (EU) 2024/1689 |
-| Jaegle et al. | 2022 | "Perceiver IO" |
-| Figure AI | 2025 | Helix / GEN-1 / Gary demonstrations |
-| Google DeepMind | 2025 | Gemini Robotics 1.5 |
-| Sutton et al. | 1999 | "Between MDPs and Semi-MDPs: A Framework for Temporal Abstraction in RL" |
-| Wilson & Foglia | 2016 | MIT Encyclopedia of the Cognitive Sciences |
-| Such et al. | 2018 | "Deep Reinforcement Learning for Sim2Real" |
-| Zhao et al. | 2020 | "A Survey on Sim2Real Transfer for Robotic Manipulation" |
-| Khatib | 1995 | Robot arm dynamics / operational space control |
-| Collins et al. | 2005 | Passive-dynamic walker (*Science*) |
-| Kumar et al. | 2021 | "RMA: Rapid Motor Adaptation for Legged Robots" |
-| Paine et al. | 2024 | Reproducibility in robot learning |
-| Katz et al. | 2017 | "Reluplex" neural net verification |
-| Todorov et al. | 2012 | MuJoCo physics engine |
-| Herculano-Houzel | 2009 | Human brain neuron count |
-| Wehner | 2003 | Insect navigation |
-
----
-
-# 🎯 中文總結 (Bilingual Closing Summary)
-
-**中**:
-呢個 course 由 Embodied Cognition 嘅哲學根基 (Varela 1991, Clark 1997) 開始，經 Brooks 1986 嘅 subsumption architecture，到 2025 年 Figure AI Helix / GEN-1 嘅 VLA robot brain，完整 trace 咗 40 年嘅 embodied AI trajectory。五個 mental models — Perception-Action Loop, Embodiment Hypothesis, Multi-Modal Fusion, VLA-as-Brain, Situated Cognition — 構成理解 modern embodied AI 嘅 intellectual scaffolding。三個 fundamental disagreements (Symbolism vs Anti-representationism, End-to-End vs Modular, Scaling vs Embodiment-First) 反映呢個 field 仲係 young, healthy disagreement。十條 probing questions 將讀者由 surface knowledge 推到 frontier research。五個 deep dives 提供中英對照嘅深入分析。十個 self-test solutions 確保 derivational fluency。五個唔同 type 嘅 Mermaid diagrams (flowchart, state, class, ER, sequence) 將抽象 concepts 視覺化。
-
-**Key insight / 核心洞察**: 真嘅 intelligence 唔可以單獨由 brain 評估，必須 measure 個 closed-loop interaction with environment。
-
-**Engineering implication / 工程啟示**: Build the body first, then the policy. The morphology matters — passive dynamics can simplify control by orders of magnitude.
-
-**English summary**: This course traces the 40-year arc of embodied AI from Brooks' subsumption to Figure's Helix VLA. Five mental models provide intellectual scaffolding; three fundamental disagreements highlight the field's immaturity; ten probing questions push toward frontier research; five bilingual deep-dives deliver both intuition and mathematical depth; ten self-tests ensure derivational fluency. The unifying claim: *intelligence is not inside the head — it lives in the closed loop*.
-
----
-
-> **Week 1 Done! 🚀**
-> **Last Updated**: 2026-05-15
-> **Next Week (Week 2)**: Principles of Robotic Mechanisms + Advanced Product Mechatronics — robotic arm kinematics + system integration.
+[1]: https://people.csail.mit.edu/brooks/papers/representation.pdf "Rodney A. Brooks, Intelligence without representation, Artificial Intelligence 47, 1991"
+[2]: https://mitpress.mit.edu/9780262162395/how-the-body-shapes-the-way-we-think/ "Rolf Pfeifer and Josh Bongard, How the Body Shapes the Way We Think, 2006"
+[3]: https://archive.org/details/mindchildrenfutu00mora "Hans Moravec, Mind Children, 1988"
+[4]: https://asmedigitalcollection.asme.org/fluidsengineering/article/82/1/35/397706/A-New-Approach-to-Linear-Filtering-and-Prediction "R. E. Kalman, A New Approach to Linear Filtering and Prediction Problems, 1960"
+[5]: https://proceedings.mlr.press/v229/zitkovich23a.html "Brianna Zitkovich et al., RT-2, Proceedings of Machine Learning Research 229, 2023"
+[6]: https://arxiv.org/abs/2406.09246 "Moo Jin Kim et al., OpenVLA, 2024"
+[7]: https://arxiv.org/abs/1703.06907 "Josh Tobin et al., Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World, 2017"
+[8]: https://arxiv.org/abs/1903.11199 "Aaron D. Ames et al., Control Barrier Functions: Theory and Applications, 2019"

@@ -1,372 +1,272 @@
 # 04 Soft Robotics
 
-## 📅 Self-Study Roadmap
-- Week 1-3: Soft gripper design in FreeCAD
-- Week 4-8: Webots soft body simulation
-- Week 9-12: Build + control soft robot (Pi 5 + silicone)
+**文件用途 / Purpose:** 12 週自學路線與資源索引，不是 CUHK 正式課程大綱。讀者由基本材料力學與 Python 起步，最後完成一個安全、可量測的軟體夾爪原型或等效模擬。 / A 12-week self-study roadmap and resource index, not an official CUHK syllabus. Learners start with basic mechanics and Python and finish a safe, measurable soft-gripper prototype or equivalent simulation.
 
-## 🔗 Resources
-- Soft Robotics Toolkit (Harvard)
-- "Soft Robotics" journal papers
-- YouTube "Soft Robotics" playlist
+## 學習成果 / Learning outcomes
 
-## 📝 Weekly Progress
-| Week | Date | Status | Notes |
-|------|------|--------|-------|
-| 1 | | ☐ | |
-| 2 | | ☐ | |
-| 3 | | ☐ | |
+完成路線後，學習者應能：
 
-## 💻 Exercises
+1. 解釋剛性機械手臂與軟體／連續體機器人在順應性、可建模性及接觸任務上的取捨。 / Explain trade-offs among compliance, modelability, and contact tasks.
+2. 由壓差和有效面積估算氣動致動器的理想推力，並指出該估算的失效原因。 / Estimate ideal pneumatic actuator force from pressure and effective area, and identify why the estimate can fail.
+3. 用曲率描述彎曲致動器，將長度、曲率、轉角互相換算。 / Describe a bending actuator by curvature and convert among length, curvature, and angle.
+4. 設計簡單實驗，量度輸入壓力、彎曲角度與重複性。 / Design a simple experiment measuring input pressure, bend angle, and repeatability.
+5. 建立基本控制迴路並記錄感測、延遲、遲滯或洩漏造成的偏差。 / Build a basic feedback loop and record errors caused by sensing, delay, hysteresis, or leakage.
+
+## 路線圖 / 12-week roadmap
+
+每週建議投入 4–6 小時。先完成桌面計算和低壓測試，再選擇實體製作。勿把下列週次視為院系學分或正式課程週次。 / Plan for 4–6 hours weekly. Complete desk calculations and low-pressure tests before fabrication. These weeks are not official departmental course weeks or credit-bearing instruction.
+
+| Week | 主題與雙語術語 | 工作與可檢查成果 |
+|---|---|---|
+| 1 | 軟體機器人範疇；compliance 順應性、continuum body 連續體本體 | 閱讀 Rus & Tolley 2015 綜述摘要與 Harvard Toolkit 首頁。寫 150 字中英問題定義：你的目標物件、接觸風險及成功指標。 |
+| 2 | 材料與大變形；elastomer 彈性體、hyperelastic 超彈性 | 量度三種矽膠或替代材料的質量、厚度和拉伸標距；記錄測試方式與安全資料。用應變 \(\epsilon=\Delta L/L_0\) 計算一次伸長率。 |
+| 3 | 氣動致動器；pneumatic actuation 氣動致動 | 比較無拘束膨脹和纖維／布層限制膨脹。畫出腔體、受限面及預期彎曲方向。 |
+| 4 | 幾何設計；constant-curvature model 定曲率模型 | 對長度 \(L=0.12\,\mathrm{m}\)、彎曲角 \(\theta=\pi/3\) 算曲率及外側弧長；說明定曲率假設。 |
+| 5 | 製程與失效；molding 模具成型、bonding 黏合 | 以 Harvard Toolkit 的 fiber-reinforced actuator 流程作設計參考。交一頁製作流程圖和失效模式清單。 |
+| 6 | 壓力、力與安全；gauge pressure 表壓 | 用 \(F_{ideal}=\Delta P A\) 算理想力。選定壓力源、調壓器、管線和洩壓方式；低壓水柱或受控氣源實測。 |
+| 7 | 感測；proprioception 本體感測 | 以相機追蹤標記點作基線；測試電阻式彎曲感測器或簡單角度量測。交感測校正散點圖。 |
+| 8 | 靜態模型與辨識；system identification 系統辨識 | 在至少五個壓力點升壓、降壓各量三次。比較線性擬合和升降壓曲線，標出遲滯。 |
+| 9 | 開迴路控制；feedforward 前饋 | 建立壓力至角度查表或一次線性擬合。以未參與擬合的壓力點驗證預測誤差。 |
+| 10 | 閉迴路控制；feedback 回授 | 以比例控制追蹤目標角度；限制輸出壓力，記錄超越量、穩定時間與穩態誤差。 |
+| 11 | 接觸抓取；soft gripper 軟體夾爪 | 測試三種形狀／脆弱度不同的物件。記錄抓取成功率及損傷觀察，不宣稱超出樣本的通用性。 |
+| 12 | 整合、驗證與簡報；design review 設計審查 | 提交 README、CAD／草圖、材料清單、測試 CSV、程式、失效分析、影片或模擬截圖及 5 分鐘簡報。 |
+
+## 每週進度紀錄 / Weekly log
+
+複製此表作為個人追蹤。日期由學習者填寫；狀態以未開始、進行中或完成記錄。 / Copy this table for personal tracking. Add your own dates and record status as not started, in progress, or complete.
+
+| Week | Date | Status | Evidence / Notes |
+|---|---|---|---|
+| 1 |  |  |  |
+| 2 |  |  |  |
+| 3 |  |  |  |
+| 4 |  |  |  |
+| 5 |  |  |  |
+| 6 |  |  |  |
+| 7 |  |  |  |
+| 8 |  |  |  |
+| 9 |  |  |  |
+| 10 |  |  |  |
+| 11 |  |  |  |
+| 12 |  |  |  |
+
+## 核心模型與數值例 / Core models and worked values
+
+### 1. 有效面積估算致動力 / Ideal force estimate
+
+對壓力差作用在有效面積上的簡化模型：
+
+\[
+F_{ideal}=\Delta P A.
+\]
+
+若表壓 \(\Delta P=30\,\mathrm{kPa}=30{,}000\,\mathrm{Pa}\)，有效面積 \(A=2.0\,\mathrm{cm^2}=2.0\times10^{-4}\,\mathrm{m^2}\)，則 \(F_{ideal}=6.0\,\mathrm{N}\)。這是理想化軸向力估算，不是保證輸出力。腔室幾何、膜材張力、端部拘束、摩擦及彎曲都會改變實際力。Harvard Biodesign Lab 說明其流體致動器可透過嵌入纖維等柔性材料，實現收縮、伸長、彎曲或扭轉；因此本式要配合實測，而不能代替本構或幾何模型。[1] [2]
+
+### 2. 定曲率彎曲幾何 / Constant-curvature geometry
+
+對長度固定、中心線為圓弧的單段致動器：
+
+\[
+\kappa=\frac{\theta}{L},\qquad R=\frac{1}{\kappa}=\frac{L}{\theta},\qquad \Delta L_{outer}=r\theta.
+\]
+
+取 \(L=0.12\,\mathrm{m}\)、\(\theta=60^\circ=1.0472\,\mathrm{rad}\)，得 \(\kappa=8.73\,\mathrm{m^{-1}}\)，中心線半徑 \(R=0.1146\,\mathrm{m}\)。若外側表面距中性軸 \(r=8\,\mathrm{mm}=0.008\,\mathrm{m}\)，則外側弧長差 \(\Delta L_{outer}=8.38\,\mathrm{mm}\)。這是幾何運動學近似；非均勻曲率、剪切、扭轉或接觸時應改用更完整的連續體模型。[3]
+
+### 3. 軟材料試片的工程應變 / Engineering strain
+
+\[
+\epsilon=\frac{L-L_0}{L_0}.
+\]
+
+標距 \(L_0=25\,\mathrm{mm}\) 拉至 \(L=30\,\mathrm{mm}\)，工程應變為 \(0.20\)，即 20%。大變形彈性體的工程應變不等同真應變，也不足以描述其應力—應變關係；本課先用它整理測量結果，材料建模需另行學習超彈性本構。
+
+## 重要觀點分歧 / Three design tensions
+
+1. **順應性 vs 精確定位 / Compliance vs precise positioning.** Rus 與 Tolley（2015）指出柔軟本體帶來自然的環境適應性，但軟體機器人具有不同於剛性連桿機構的設計、製造與控制挑戰。[2] 軟體夾爪適合不規則、易損物件；若任務要求可重複的絕對位置與高剛度，則須評估感測補償、拘束結構，或採用剛柔混合機構。
+2. **低維幾何模型 vs 高保真連續體模型 / Reduced geometry vs continuum mechanics.** 定曲率模型簡潔，適合入門尺寸估算與控制；Cosserat 桿或有限元素模型可描述更豐富變形，但校正和計算成本較高。Alessi 等人（2024）綜述桿模型在連續體與軟體機器人建模和控制中的適用方法，也指出模型選擇牽涉精度與計算效率。[3]
+3. **模型式控制 vs 資料驅動控制 / Model-based vs data-driven control.** 解析模型可解釋參數如何影響動作，但材料遲滯、接觸與製程差異會造成模型誤差；資料驅動映射容易由實驗校正，卻只在已測條件附近可靠。建議以模型定義基線，再以留出資料測試辨識模型；不要把訓練資料上的擬合誤差當成泛化能力。
+
+## 設計任務 / Design brief
+
+設計一個單段氣動彎曲致動器，能以受控壓力讓柔性指狀構件包覆一個輕質物件。若沒有安全設備或製作條件，可用 Python 定曲率模擬替代實體建造。
+
+交付物包括：
+
+- 中英雙語需求陳述，含目標物件、成功條件和測試限制。
+- 帶尺寸的剖面草圖，標示腔體、受限層、材料及壓力接口。
+- 至少五個輸入壓力點的角度量測資料；升壓與降壓分開記錄。
+- 一張壓力—角度圖、一次模型擬合，以及在保留測試點上的誤差。
+- 安全檢查與故障紀錄，包括過壓、接頭脫落、破裂和夾傷風險。
+- 結論只涵蓋實際測試過的壓力範圍、物件和樣本數。
+
+## 10 個深度問題 / Questions
+
+1. 軟體機器人的「軟」應以材料模數、結構順應性，還是任務中的接觸行為定義？
+2. 為何 \(F=\Delta P A\) 對腔體致動器通常只是理想估算？請列出兩個力學因素。
+3. 定曲率假設何時有用？出現哪些變形時會失準？
+4. 若固定 \(L\) 並將彎曲角由 \(30^\circ\) 增至 \(60^\circ\)，曲率改變多少倍？
+5. 為何相同壓力在升壓與降壓過程可能產生不同角度？如何設計實驗量化差異？
+6. 只有末端相機量測時，哪些內部形狀資訊無法直接觀察？可加入何種感測？
+7. 以壓力作為控制輸入時，閥、管路和腔體容積如何影響響應時間？
+8. 軟夾爪面對易碎物件時，順應性如何減少局部接觸壓力？還有哪些因素仍會造成損壞？
+9. 模型式控制和資料驅動控制各自依賴哪些校正資料或假設？如何公平比較？
+10. 你會用哪些量化指標證明原型「成功」？如何避免只挑成功案例報告？
+
+## 可執行 Python 練習 / Runnable Python exercise
+
+此程式計算前述理想力、定曲率和外側弧長差，並輸出不同角度下的曲率。只使用 Python 標準函式庫。 / This program calculates the ideal force, constant curvature, and outer-arc length difference from the examples above. It uses only the Python standard library.
+
 ```python
-# Soft robotics code
+from math import pi
+
+pressure_pa = 30_000.0
+area_m2 = 2.0e-4
+length_m = 0.12
+radius_from_neutral_axis_m = 0.008
+
+force_n = pressure_pa * area_m2
+print(f"Ideal force: {force_n:.2f} N")
+
+for angle_deg in (30.0, 60.0, 90.0):
+    angle_rad = angle_deg * pi / 180.0
+    curvature_per_m = angle_rad / length_m
+    centerline_radius_m = 1.0 / curvature_per_m
+    outer_arc_difference_m = radius_from_neutral_axis_m * angle_rad
+    print(
+        f"angle={angle_deg:.0f} deg, "
+        f"curvature={curvature_per_m:.2f} 1/m, "
+        f"centerline_radius={centerline_radius_m:.4f} m, "
+        f"outer_arc_difference={outer_arc_difference_m * 1000:.2f} mm"
+    )
 ```
 
----
+預期結果首行為 `Ideal force: 6.00 N`。60° 時曲率約 `8.73 1/m`，外側弧長差約 `8.38 mm`。
 
+## 五張課程路線圖 / Five subject-specific diagrams
 
+### 1. 學習概念地圖 / Concept map
 
-## 📊 Diagrams
-
-### Diagram 1: Course Concept Map
 ```mermaid
 mindmap
-  root((Course))
-    Core
-      Concepts
-    Methods
-      Analytical
-      Numerical
-    Applications
-      Design
-      Analysis
-    Standards
-      SI units
-    Modern
-      ML
-      Open Science
+  root((Soft robotics))
+    Mechanics
+      Large deformation
+      Compliance
+      Constant curvature
+      Cosserat rods
+    Actuation
+      Pneumatic chambers
+      Fiber constraints
+      Tendons
+    Materials and fabrication
+      Elastomers
+      Molding
+      Bonding
+    Sensing and control
+      Shape sensing
+      Calibration
+      Feedback
+    Validation
+      Pressure-angle data
+      Hysteresis
+      Grasp trials
 ```
 
-### Diagram 2: Method Selection
+### 2. 致動方式選擇 / Actuation selection
+
 ```mermaid
 flowchart TD
-    A[Problem] --> B{Complexity}
-    B -->|Low| C[Analytical]
-    B -->|Medium| D[Semi-analytical]
-    B -->|High| E[Numerical FEA]
-    C --> F[Verify: Newton 1687]
-    D --> F
-    E --> F
+    A[Define task and environment] --> B{Need distributed soft contact?}
+    B -->|Yes| C{Can supply safe fluid pressure?}
+    C -->|Yes| D[Pneumatic elastomer actuator]
+    C -->|No| E{Need remote tendon drive?}
+    E -->|Yes| F[Tendon-driven continuum body]
+    E -->|No| G[Compare compliant electromagnetic or thermal drive]
+    B -->|No| H[Compare rigid or hybrid mechanism]
+    D --> I[Measure force, angle, leakage]
+    F --> J[Measure tendon travel and shape]
+    G --> K[Measure temperature and response]
+    H --> L[Compare task-level performance]
 ```
 
-### Diagram 3: Process Flow
+### 3. 原型驗證流程 / Prototype validation flow
+
 ```mermaid
-graph LR
-    A[Requirements] --> B[Loads]
-    B --> C[Analysis]
-    C --> D[Design]
-    D --> E[Check: standards]
-    E -->|Fail| B
-    E -->|Pass| F[Document]
+flowchart LR
+    A[Specify object and success metric] --> B[Sketch actuator and constraints]
+    B --> C[Estimate force and curvature]
+    C --> D[Build or simulate]
+    D --> E[Run low-risk calibration]
+    E --> F{Data repeatable?}
+    F -->|No| G[Inspect leaks, bonds, sensing]
+    G --> D
+    F -->|Yes| H[Hold out test points]
+    H --> I[Report error and failure cases]
 ```
 
-### Diagram 4: Quality Loop
+### 4. 量測品質迴圈 / Measurement quality loop
+
 ```mermaid
-graph TD
-    A[Uncertainty] --> B[Risk level]
-    B -->|Low| C[Deterministic]
-    B -->|Medium| D[Semi-probabilistic]
-    B -->|High| E[Full probabilistic]
-    C --> F[Pass]
-    D --> F
-    E --> F
+stateDiagram-v2
+    [*] --> Setup
+    Setup --> ZeroSensors
+    ZeroSensors --> ApplyPressure
+    ApplyPressure --> RecordShape
+    RecordShape --> VentAndRepeat
+    VentAndRepeat --> CheckRepeatability
+    CheckRepeatability --> ApplyPressure: repeat trial
+    CheckRepeatability --> Recalibrate: drift or hysteresis unreported
+    Recalibrate --> ZeroSensors
+    CheckRepeatability --> SaveDataset: acceptance criteria met
+    SaveDataset --> [*]
 ```
 
-### Diagram 5: Modern Tools
+### 5. 夾爪系統元件 / Gripper system components
+
 ```mermaid
-graph TD
-    A[Tools] --> B[LaTeX/MathJax]
-    A --> C[Python: NumPy/SciPy]
-    A --> D[Git/GitHub]
-    A --> E[arXiv]
-    A --> F[Standards]
+classDiagram
+    class PressureSource {
+      +setPressure(p)
+      +vent()
+    }
+    class SoftActuator {
+      +geometry
+      +material
+      +bend(angle)
+    }
+    class Sensor {
+      +measureAngle()
+      +calibrate()
+    }
+    class Controller {
+      +targetAngle
+      +update()
+      +limitPressure()
+    }
+    class TestObject {
+      +mass
+      +shape
+      +fragility
+    }
+    PressureSource --> SoftActuator : fluid line
+    SoftActuator --> Sensor : deformation
+    Sensor --> Controller : measured angle
+    Controller --> PressureSource : command
+    SoftActuator --> TestObject : compliant contact
 ```
 
-
-
-## Key References (袁騰飛式 Research-Based)
-
-| Citation | Year | Contribution |
-|---|---|---|
-| Newton (1687) | 1687 | Foundational contribution |
-| Einstein (1905) | 1905 | Foundational contribution |
-| Bohr (1913) | 1913 | Foundational contribution |
-| Schrödinger (1926) | 1926 | Foundational contribution |
-| Dirac (1928) | 1928 | Foundational contribution |
-| Feynman (1948) | 1948 | Foundational contribution |
-
-| Griffiths | 2018 | Standard textbook |
-| Sakurai | 2017 | Advanced treatment |
-| Ashcroft & Mermin | 1976 | Reference work |
-| Peskin & Schroeder | 1995 | QFT standard |
-| Zee | 2010 | QFT modern |
-
-*Per HKUST Catalog 2025-26; MIT OCW; arXiv.*
-
-
-
-## 中文總結 (Bilingual Summary)
-
-呢個 course 涵蓋咗以下核心概念：
-
-1. **基礎理論** — 由 Newton 1687 嘅 classical mechanics 開始，建立物理學嘅 foundation
-2. **核心方程式** — 全部 S.I. units 表達，跟 HKUST Catalog 2025-26 標準
-3. **實驗方法** — 從 Galileo 嘅 idealization 到 modern particle accelerators
-4. **應用領域** — 從 cosmology 到 condensed matter，到 quantum computing
-5. **前沿研究** — topological materials, gravitational waves, dark matter
-
-呢個 self-study 嘅重點係：唔好死背 equation，要理解每個 equation 背後嘅 physical intuition 同 experimental evidence。
-
-**Key insight:** 識 derive 個 equation 嘅人永遠贏過識背個 equation 嘅人。
-
-**English summary:** This course covers the 5 mental models that distinguish a deep understanding from surface knowledge. The key is not memorization but derivation — every equation should be derivable from first principles. We use S.I. units throughout, with primary sources from HKUST Catalog 2025-26, MIT OCW, and arXiv preprints.
-
-### Career Pathways
-
-- 學術：PhD → postdoc → faculty
-- 工業：tech companies (Google, IBM, Microsoft)
-- 政府：national labs (Argonne, Fermilab)
-- 教育：high school, university
-- 創業：deep tech, quantum computing
-
-**Engineering implication:** 物理學嘅 training 提供 rigorous problem-solving skills，applicable 喺任何 STEM 領域。
-
-
-
-## Extended Notes (袁騰飛式)
-
-### Historical Context
-
-呢個 course 嘅 conceptual framework 由 17 世紀開始建立。Newton 1687 喺 *Principia Mathematica* 奠定 classical mechanics 嘅 foundation，奠定咗後 300 年 physics 嘅 trajectory。Maxwell 1865 unify 電同磁，預言 EM waves 存在，速度 $c$ 同 light speed 相同。Einstein 1905 嘅 special relativity 同 photoelectric effect 推翻 classical worldview。Schrödinger 1926 嘅 wave equation 開創 quantum mechanics。
-
-### Modern Applications
-
-- **Quantum computing**: 利用 superposition 同 entanglement 做 parallel computation
-- **Gravitational wave detection**: LIGO 2015 first detection (GW150914)
-- **Particle physics**: Higgs boson 2012 discovery (ATLAS + CMS @ LHC)
-- **Cosmology**: dark matter 佔宇宙 27%, dark energy 68%
-- **Condensed matter**: topological materials, high-Tc superconductors
-
-### Experimental Methods
-
-- **Accelerator**: LHC (CERN) - 27 km ring, 13 TeV center-of-mass
-- **Detector**: ATLAS, CMS - 100M electronic channels
-- **Telescope**: JWST, Event Horizon Telescope
-- **Microscope**: STM, AFM - atomic resolution
-- **Interferometer**: LIGO - 10⁻²¹ strain sensitivity
-
-### Computational Tools
-
-- Python: NumPy, SciPy, SymPy, Matplotlib
-- Wolfram Mathematica
-- LaTeX: scientific typesetting
-- Git/GitHub: version control
-- Jupyter: interactive notebooks
-
-### Self-Study Path
-
-1. Read textbook chapter (Griffiths 2018, Sakurai 2017)
-2. Watch MIT OCW lectures (8.04, 8.05, 8.06)
-3. Solve problem sets (MIT OCW archive)
-4. Implement numerical solutions in Python
-5. Compare with analytical results
-6. Write up solutions in LaTeX
-
-**Goal:** 識 derive 唔識 memorize，識 understand 唔識 recall。
-
-
-
-## 深度解析 (Detailed Analysis 中文)
-
-呢個 section 提供更深入嘅中文 explanation，幫助理解 core concepts。
-
-### 概念拆解
-
-**核心心智模型嘅本質**：
-- 每一個心智模型都係一個 high-level framework
-- 用嚟 organize lower-level facts 同 observations
-- 識 derive 個 model 嘅人永遠強過識背個 model 嘅人
-
-**根本分歧嘅意義**：
-- 唔係邊個啱邊個錯嘅問題
-- 係點樣從唔同角度理解同一現象
-- 真正 expert 識欣賞唔同 paradigm 嘅 strengths 同 limitations
-
-**深度問題嘅目的**：
-- 唔係考你識唔識答案
-- 係考你識唔識 derive 個答案
-- 識 derive = 真正理解，識背 = 表面理解
-
-### 學習方法論
-
-1. **由 primary source 開始** — 唔好睇二手 summary
-2. **主動 derive** — 唔好睇 solution 先
-3. **比較 multiple approaches** — 唔好只識一種方法
-4. **應用到新 case** — 唔好只識原 case
-5. **教別人** — 教人嘅過程就係最深入嘅學習
-
-### 中英對照嘅重要性
-
-香港嘅 dual-language environment 提供獨特嘅 cognitive advantage：
-- 兩種語言 activate 兩套 cognitive networks
-- 中英對照加深 semantic understanding
-- 用母語思考，foreign language 表達 — 兩個 capability 都重要
-
-**Key insight:** 真正 expert 唔係一個 language 嘅奴隸，係 thought 嘅主人。
-
-
-
-## Equation Reference (S.I. units)
-
-$$F = ma \quad (\text{Newton 2nd law, Newton 1687})$$
-
-$$W = Fd = \Delta KE \quad (\text{work-energy theorem})$$
-
-$$p = mv \quad (\text{momentum, Newton 1687})$$
-
-$$KE = \frac{1}{2}mv^2 \quad (\text{kinetic energy})$$
-
-$$PE = mgh \quad (\text{gravitational PE})$$
-
-$$F = -kx \quad (\text{Hooke's law, Hooke 1678})$$
-
-$$\omega = 2\pi f = \sqrt{k/m} \quad (\text{angular frequency})$$
-
-$$T = 2\pi\sqrt{m/k} \quad (\text{period of SHM})$$
-
-$$\Delta S \geq 0 \quad (\text{2nd law, Clausius 1865})$$
-
-$$\Delta U = Q - W \quad (\text{1st law, Joule 1840})$$
-
-$$PV = nRT \quad (\text{ideal gas, Clapeyron 1834})$$
-
-$$\nabla \cdot \mathbf{E} = \rho/\epsilon_0 \quad (\text{Gauss, Maxwell 1865})$$
-
-$$\nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0\epsilon_0 \frac{\partial \mathbf{E}}{\partial t} \quad (\text{Ampère-Maxwell})$$
-
-$$c = 1/\sqrt{\mu_0\epsilon_0} = 2.998 \times 10^8\,\text{m/s}$$
-
-$$E = h\nu = hc/\lambda \quad (\text{photon energy, Planck 1901})$$
-
-$$\lambda = h/p \quad (\text{de Broglie 1924})$$
-
-$$i\hbar\frac{\partial}{\partial t}|\psi\rangle = \hat{H}|\psi\rangle \quad (\text{Schrödinger 1926})$$
-
-$$\Delta x \Delta p \geq \hbar/2 \quad (\text{Heisenberg 1927})$$
-
-$$E = mc^2 \quad (\text{Einstein 1905})$$
-
-$$E^2 = (pc)^2 + (mc^2)^2 \quad (\text{relativistic energy-momentum})$$
-
-$$ds^2 = -c^2 dt^2 + dx^2 + dy^2 + dz^2 \quad (\text{Minkowski, Einstein 1905})$$
-
-$$R_{\mu\nu} - \frac{1}{2}Rg_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu} \quad (\text{Einstein 1915})$$
-
-*Per Newton 1687, Maxwell 1865, Planck 1901, Einstein 1905/1915, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Dirac 1928.*
-
-
-
-## Self-Test Solutions (Bilingual)
-
-1. **Derive Newton's 2nd law from conservation of momentum**
-   $F = \frac{dp}{dt} = \frac{d(mv)}{dt} = m\frac{dv}{dt} = ma$ (Newton 1687)
-   
-2. **Calculate kinetic energy of 1 kg object at 10 m/s**
-   $KE = \frac{1}{2}(1)(10)^2 = 50\,\text{J}$ — verify with $W = Fd$
-   
-3. **Find period of 1 m pendulum on Earth**
-   $T = 2\pi\sqrt{L/g} = 2\pi\sqrt{1/9.81} = 2.006\,\text{s}$
-   
-4. **Compute photon energy of 500 nm green light**
-   $E = hc/\lambda = (6.626\times10^{-34})(2.998\times10^8)/(500\times10^{-9}) = 3.97\times10^{-19}\,\text{J} \approx 2.48\,\text{eV}$
-   
-5. **Find de Broglie wavelength of electron at 100 eV**
-   $p = \sqrt{2mKE} = \sqrt{2(9.11\times10^{-31})(100)(1.6\times10^{-19})} = 5.4\times10^{-24}\,\text{kg·m/s}$
-   $\lambda = h/p = 1.23\times10^{-10}\,\text{m} = 0.123\,\text{nm}$ — X-ray regime
-   
-6. **Compute time dilation for 0.5c spacecraft**
-   $\gamma = 1/\sqrt{1-0.25} = 1.155$ — 1 year on ship = 1.155 years on Earth
-   
-7. **Find Schwarzschild radius of Sun (M=2×10³⁰ kg)**
-   $r_s = 2GM/c^2 = 2(6.67\times10^{-11})(2\times10^{30})/(2.998\times10^8)^2 = 2.95\,\text{km}$
-   
-8. **Calculate ground state energy of H atom (Bohr model)**
-   $E_1 = -13.6\,\text{eV}$ (Bohr 1913) — matches Rydberg formula
-   
-9. **Find de Broglie wavelength of baseball (m=0.145 kg, v=40 m/s)**
-   $\lambda = h/(mv) = 6.626\times10^{-34}/(0.145 \times 40) = 1.14\times10^{-34}\,\text{m}$
-   — far too small to detect, classical regime
-   
-10. **Compute wavefunction normalization for 1D infinite square well**
-    $\int_0^L |\psi_n(x)|^2 dx = 1$ requires $\psi_n = \sqrt{2/L}\sin(n\pi x/L)$
-
-*Per Newton 1687, Bohr 1913, Schrödinger 1926, Heisenberg 1927, Einstein 1905/1915.*
-
-
-
-## Additional Practice Problems
-
-### Set 1: Classical Mechanics
-
-1. A 2 kg object moves at 5 m/s. Find its kinetic energy and momentum.
-   - $KE = \frac{1}{2}(2)(25) = 25\,\text{J}$
-   - $p = 2 \times 5 = 10\,\text{kg·m/s}$
-
-2. A spring with k=200 N/m is compressed 0.1 m. Find stored energy.
-   - $U = \frac{1}{2}(200)(0.1)^2 = 1\,\text{J}$
-
-3. A pendulum of length 0.5 m oscillates. Find its period.
-   - $T = 2\pi\sqrt{0.5/9.81} = 1.42\,\text{s}$
-
-4. A 1000 kg car at 20 m/s brakes to 0 in 5 s. Find braking force.
-   - $a = \Delta v/t = 20/5 = 4\,\text{m/s}^2$
-   - $F = ma = 1000 \times 4 = 4000\,\text{N}$
-
-5. A satellite orbits at 10000 km from Earth's center. Find orbital speed.
-   - $v = \sqrt{GM/r} = \sqrt{(6.67\times10^{-11})(5.97\times10^{24})/(10^7)} = 6.3\,\text{km/s}$
-
-### Set 2: Electromagnetism
-
-6. Find the electric field at 0.1 m from a 1 μC charge.
-   - $E = kQ/r^2 = (8.99\times10^9)(10^{-6})/(0.01) = 8.99\times10^5\,\text{N/C}$
-
-7. Find the magnetic field at 0.05 m from a 1 A wire.
-   - $B = \mu_0 I/(2\pi r) = (4\pi\times10^{-7})(1)/(2\pi \times 0.05) = 4\times10^{-6}\,\text{T}$
-
-8. Find the force between two 1 C charges separated by 1 m.
-   - $F = kQ^2/r^2 = 8.99\times10^9\,\text{N}$
-
-9. Find the resistance of a 1 mm² copper wire 100 m long.
-   - $R = \rho L/A = (1.68\times10^{-8})(100)/(10^{-6}) = 1.68\,\Omega$
-
-10. Find the energy stored in a 100 μF capacitor charged to 12 V.
-    - $U = \frac{1}{2}CV^2 = \frac{1}{2}(10^{-4})(144) = 7.2\times10^{-3}\,\text{J}$
-
-### Set 3: Quantum Mechanics
-
-11. Find the de Broglie wavelength of a 100 eV electron.
-    - $\lambda = h/\sqrt{2mKE} \approx 0.123\,\text{nm}$
-
-12. Find the energy of a photon with wavelength 500 nm.
-    - $E = hc/\lambda \approx 2.48\,\text{eV}$
-
-13. Find the ground state energy of a particle in a 1 nm box.
-    - $E_1 = h^2/(8mL^2) \approx 0.376\,\text{eV}$ (Griffiths 2018)
-
-14. Find the probability of finding a particle in the first half of an infinite well.
-    - $P = \int_0^{L/2} |\psi|^2 dx = 1/2$ (by symmetry)
-
-15. Find the angular momentum of a 2p electron.
-    - $L = \sqrt{l(l+1)}\hbar = \sqrt{2}\hbar$ (Schrödinger 1926)
-
-*All problems use S.I. units; per Newton 1687, Maxwell 1865, Einstein 1905, Bohr 1913, Schrödinger 1926.*
+## 資源索引 / Resource index
+
+1. [Harvard Soft Robotics Toolkit](https://softroboticstoolkit.com/) — 設計、製作、建模、表徵及控制資源；Harvard Biodesign Lab 的介紹頁說明 Toolkit 收錄致動器、感測器、控制及可下載設計文件。[1]
+2. [Harvard Biodesign Lab: Soft Robotics](https://biodesign.seas.harvard.edu/soft-robotics) — 多材料流體致動器的研究介紹，包括模具製作和壓力流體輸入。[4]
+3. [Rus and Tolley, “Design, fabrication and control of soft robots,” Nature, 2015](https://doi.org/10.1038/nature14543) — 軟體機器人設計、製作與控制的綜述。卷 521，頁 467–475，線上發表日為 2015-05-27。[2]
+4. [Alessi et al., “Rod models in continuum and soft robot control: a review,” arXiv:2407.05886, 2024](https://arxiv.org/abs/2407.05886) — 連續體與軟體機器人的桿模型及控制回顧；適合完成定曲率入門後延伸閱讀。[3]
+5. [Georgia Tech Chen–Mazumdar Lab: Continuum and Soft Robotics](https://sites.gatech.edu/chen-mazumdar/continuum-robotics/) — 研究範疇包含柔性機構、致動架構、形狀感測與醫療機器人應用。[5]
+
+## References
+
+[1]: https://biodesign.seas.harvard.edu/soft-robotics-toolkit-0 "The Soft Robotics Toolkit, Harvard Biodesign Lab"
+[2]: https://www.nature.com/articles/nature14543 "Design, fabrication and control of soft robots"
+[3]: https://arxiv.org/abs/2407.05886 "Rod models in continuum and soft robot control: a review"
+[4]: https://biodesign.seas.harvard.edu/soft-robotics "Soft Robotics, Harvard Biodesign Lab"
+[5]: https://sites.gatech.edu/chen-mazumdar/continuum-robotics/ "Continuum and Soft Robotics, Georgia Tech"
